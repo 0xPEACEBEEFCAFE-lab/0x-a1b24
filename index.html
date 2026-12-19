@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Biblioteca Lumin combinada: lógica completa del index diseño viejo + estantería/visuales del index diseño nuevo. -->
 <html lang="es">
 
 <head>
@@ -4830,8 +4831,310 @@
             cursor: pointer;
         }
 
+/* =====================================================================
+   LUMIN BOOKSHELF — React UI, based on the user's KOReader reference.
+   All styles are scoped to .lumin-biblio / .ls-* and do not replace the
+   existing PDF.js reader styles or its responsive controls.
+   ===================================================================== */
+#library-section.lumin-react-shelf > .library-navbar { display:none !important; }
+#library-section.lumin-react-shelf .library-container {
+  display:block !important; align-items:stretch !important; max-width:none !important;
+  width:100% !important; padding:0 !important; margin:0 !important; overflow-y:auto;
+  position:relative; z-index:10;
+}
+#lumin-library-react-root { width:100%; min-width:0; }
+#library-section.lumin-react-shelf #ui-settings-panel,
+#library-section.lumin-react-shelf .ui-settings-floating-btn,
+#library-section.lumin-react-shelf .library-hero-section,
+#library-section.lumin-react-shelf .search-bar-wrapper,
+#library-section.lumin-react-shelf .carousel-wrapper,
+#library-section.lumin-react-shelf .books-grid,
+#library-section.lumin-react-shelf #carousel-counter { display:none !important; }
+.lumin-biblio, .lumin-biblio * { box-sizing:border-box; }
+.lumin-biblio {
+  --ls-ink:#111711; --ls-muted:#485246; --ls-leaf:#8ca889; --ls-cream:#f7f7ed;
+  --ls-border:rgba(22,39,23,.72); --ls-wood:#8b643d; --ls-board-top:63px;
+  width:100%; min-height:100vh; color:var(--ls-ink); position:relative; overflow:hidden;
+  padding:12px clamp(12px,2.4vw,36px) 18px; font-family:Inter,Arial,sans-serif;
+  background-color:var(--ls-cream); background-repeat:repeat; background-size:360px 360px;
+  isolation:isolate;
+}
+.lumin-biblio button, .lumin-biblio input, .lumin-biblio select, .lumin-biblio textarea { font:inherit; }
+.lumin-biblio button { cursor:pointer; }
+.ls-topline { display:none; min-height:36px; display:flex; align-items:center; justify-content:space-between; gap:12px; max-width:1500px; margin:0 auto 6px; color:#171d16; font-size:12px; font-weight:700; }
+.ls-topline-left,.ls-topline-right { display:flex; align-items:center; gap:12px; }
+.ls-brand { display:flex; align-items:center; gap:8px; font-weight:900; letter-spacing:.12em; font-size:11px; }
+.ls-brand-mark { width:23px; height:26px; display:grid; place-items:center; background:#101610; color:#fff; border:1px solid #101610; }
+.ls-status { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.ls-status-dot { width:7px; height:7px; border-radius:50%; background:#4d8d4e; box-shadow:0 0 0 2px rgba(77,141,78,.16); }
+.ls-status-dot.offline { background:#bd7a2c; box-shadow:0 0 0 2px rgba(189,122,44,.16); }
+.ls-top-action { border:1px solid rgba(22,39,23,.45); background:rgba(255,255,255,.55); color:#131a12; min-width:31px; height:30px; padding:0 9px; display:inline-flex; justify-content:center; align-items:center; gap:7px; border-radius:2px; font-size:11px; }
+.ls-top-action:hover { background:#111711; color:white; }
+.ls-feature { max-width:1500px; margin:0 auto 14px; min-height:300px; display:grid; grid-template-columns:minmax(170px,260px) minmax(0,1fr); gap:clamp(18px,3vw,42px); align-items:center; padding:4px 5px 16px; }
+.ls-feature-cover { width:min(100%,260px); aspect-ratio:3/4; min-height:230px; justify-self:center; position:relative; overflow:hidden; background:#2e3329; border:1.5px solid #111; border-radius:4px 8px 8px 4px; box-shadow:5px 6px 0 rgba(0,0,0,.25),0 12px 22px rgba(0,0,0,.20); }
+.ls-feature-cover:before { content:""; position:absolute; z-index:3; left:8px; top:0; bottom:0; width:4px; background:linear-gradient(90deg,rgba(0,0,0,.52),rgba(255,255,255,.34),rgba(0,0,0,.16)); }
+.ls-feature-cover .ls-cover-art { padding:12%; }
+.ls-feature-copy { min-width:0; align-self:center; display:flex; flex-direction:column; gap:8px; }
+.ls-feature-meta { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid rgba(15,26,15,.20); padding-bottom:6px; color:#252d23; font-size:11px; font-weight:700; }
+.ls-feature-title { font-family:Inter,Arial,sans-serif; font-size:clamp(26px,4vw,48px); line-height:1.06; letter-spacing:-.04em; font-weight:850; margin:0; color:#101510; overflow-wrap:anywhere; }
+.ls-feature-author { color:#172018; font-family:'Fraunces',Georgia,serif; font-style:italic; font-size:clamp(19px,2.8vw,31px); line-height:1.1; }
+.ls-feature-description { color:#263025; font-size:clamp(12px,1.35vw,16px); line-height:1.48; max-width:900px; display:-webkit-box; -webkit-line-clamp:4; line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+.ls-tags { display:flex; flex-wrap:wrap; gap:7px; margin-top:3px; }
+.ls-tag { border:1px solid #182218; background:rgba(255,255,255,.45); color:#101710; border-radius:9px; padding:6px 12px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.025em; }
+.ls-progress-row { display:flex; align-items:center; gap:11px; margin-top:2px; font-size:12px; font-weight:800; color:#172017; }
+.ls-progress-track { flex:1; height:15px; border:1px solid #20291f; border-radius:14px; background:rgba(255,255,255,.6); overflow:hidden; padding:2px; }
+.ls-progress-fill { height:100%; border-radius:10px; background:linear-gradient(90deg,#7c8179,#9b9d96); box-shadow:inset 0 1px 0 rgba(255,255,255,.45); }
+.ls-progress-value { min-width:35px; text-align:right; }
+.ls-feature-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:3px; }
+.ls-feature-actions .ls-feature-button:not(.primary) { display:none; }
+.ls-feature-button { border:1px solid #111a11; border-radius:5px; background:rgba(255,255,255,.56); color:#111811; padding:8px 12px; display:inline-flex; gap:7px; align-items:center; font-size:11px; font-weight:800; text-transform:uppercase; }
+.ls-feature-button.primary { background:#111711; color:white; }
+.ls-feature-button:hover { transform:translateY(-1px); box-shadow:0 3px 8px rgba(0,0,0,.18); }
+.ls-main-nav { width:100%; max-width:1500px; margin:0 auto 12px; min-height:46px; display:grid; grid-template-columns:70px repeat(4,minmax(90px,1fr)) 70px; border:1px solid #101710; background:#fff; box-shadow:0 2px 3px rgba(0,0,0,.08); }
+.ls-nav-button { background:#fff; color:#101610; border:0; border-right:1px solid #121a12; display:flex; align-items:center; justify-content:center; gap:8px; font-size:clamp(11px,1.6vw,16px); font-weight:900; text-transform:uppercase; letter-spacing:.01em; min-width:0; padding:8px 10px; }
+.ls-nav-button:last-child { border-right:0; }
+.ls-nav-button.active { background:#070907; color:#fff; }
+.ls-nav-button:hover:not(.active) { background:#edf0e7; }
+.ls-nav-icon { font-size:20px; }
+.ls-nav-button .ls-count { display:none; }
+.ls-toolbar { display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:9px; max-width:1500px; margin:0 auto 8px; min-height:34px; }
+.ls-toolbar.search-open { display:flex; }
+.ls-quick-filters { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.ls-filter { border:1px solid rgba(17,25,17,.42); border-radius:14px; padding:5px 10px; color:#222a20; background:rgba(255,255,255,.52); font-size:10px; font-weight:800; }
+.ls-filter.active { color:#fff; background:#172017; border-color:#172017; }
+.ls-tools-right { display:flex; align-items:center; gap:6px; }
+.ls-search-wrap { display:flex; align-items:center; gap:6px; }
+.ls-search-wrap input { width:min(240px,42vw); border:1px solid rgba(17,25,17,.6); background:rgba(255,255,255,.82); color:#131a12; border-radius:3px; height:31px; padding:0 9px; font-size:11px; }
+.ls-sort { height:31px; border:1px solid rgba(17,25,17,.55); background:rgba(255,255,255,.8); color:#111; font-size:10px; padding:0 7px; }
+.ls-mode-switch { display:flex; border:1px solid #111a11; background:#fff; }
+.ls-mode-switch button { width:33px; height:30px; background:#fff; border:0; border-right:1px solid #111a11; color:#101810; }
+.ls-mode-switch button:last-child { border-right:0; }
+.ls-mode-switch button.active { background:#111711; color:#fff; }
+.ls-category-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; max-width:1500px; margin:0 auto 7px; }
+.ls-category-chip { padding:5px 10px; border:1px solid rgba(20,35,20,.4); background:rgba(255,255,255,.58); color:#1b2419; font-size:10px; border-radius:15px; }
+.ls-category-chip.active { color:#fff; background:#283a28; }
+.ls-shelf-content { max-width:1500px; margin:0 auto; position:relative; min-height:420px; }
+.ls-shelf-stage { position:relative; width:100%; padding:8px 0 2px; min-height:420px; }
+.ls-wood-shelf { position:relative; min-height:260px; margin:0 0 22px; display:flex; align-items:flex-end; padding:8px 16px 21px; overflow:visible; }
+.ls-wood-board { position:absolute; z-index:0; left:0; right:0; bottom:10px; height:53px; border:1px solid #51351d; border-radius:2px; background:
+  repeating-linear-gradient(3deg,transparent 0 10px,rgba(66,39,20,.12) 11px 12px,transparent 13px 18px),
+  repeating-linear-gradient(177deg,rgba(255,220,166,.14) 0 2px,transparent 3px 14px),
+  linear-gradient(180deg,#c59a62 0%,#9a7045 18%,#b78956 47%,#6e4a2c 82%,#4c341f 100%);
+  box-shadow:0 8px 10px rgba(0,0,0,.27),inset 0 3px 2px rgba(255,239,201,.40),inset 0 -7px 8px rgba(48,27,13,.38); }
+.ls-wood-board:before { content:""; position:absolute; left:0; right:0; top:7px; height:1px; background:rgba(255,240,201,.45); }
+.ls-books-on-board { position:relative; z-index:2; width:100%; display:flex; align-items:flex-end; gap:clamp(4px,1.4vw,18px); padding:0 clamp(16px,5vw,82px); padding-right:clamp(160px,18vw,320px); min-height:235px; }
+.ls-book-button { position:relative; border:0; padding:0; background:transparent; color:#111; flex:0 0 auto; align-self:flex-end; transition:transform .18s ease,filter .18s ease; }
+.ls-book-button:hover { transform:translateY(-7px); filter:brightness(1.05); }
+.ls-book-button.selected { transform:translateY(-7px); }
+.ls-book-front { position:relative; display:block; width:clamp(92px,12.5vw,172px); height:clamp(145px,20vw,242px); border:1px solid #141414; border-radius:2px 4px 4px 2px; overflow:hidden; box-shadow:3px 4px 0 rgba(0,0,0,.24),0 8px 13px rgba(0,0,0,.25); background:#29231d; }
+.ls-book-button.selected .ls-book-front { outline:3px solid #121812; outline-offset:2px; }
+.ls-book-front .ls-cover-art { padding:10%; }
+.ls-book-spine { position:relative; display:flex; align-items:center; justify-content:center; width:clamp(25px,3.8vw,43px); height:var(--spine-height,180px); border:1px solid rgba(0,0,0,.7); border-radius:2px 3px 2px 2px; color:#f9f2dc; box-shadow:3px 4px 5px rgba(0,0,0,.28),inset 3px 0 4px rgba(255,255,255,.12),inset -4px 0 5px rgba(0,0,0,.25); overflow:hidden; }
+.ls-book-spine:before { content:""; position:absolute; left:3px; right:3px; top:0; height:13px; border-bottom:1px solid rgba(0,0,0,.4); background:repeating-linear-gradient(90deg,#d9d4c6 0 2px,#777 3px 4px,#f6f1e4 5px 7px); }
+.ls-spine-title { writing-mode:vertical-rl; text-orientation:mixed; font-family:Georgia,serif; font-size:11px; line-height:1.1; max-height:calc(100% - 25px); overflow:hidden; margin-top:14px; letter-spacing:.02em; text-shadow:0 1px 2px rgba(0,0,0,.55); }
+.ls-spine-author { writing-mode:vertical-rl; font-size:7px; opacity:.78; position:absolute; bottom:4px; right:3px; }
+.ls-book-front .ls-cover-art:after { content:""; position:absolute; inset:6%; border:1px solid rgba(255,239,201,.55); box-shadow:inset 0 0 0 3px rgba(0,0,0,.10); pointer-events:none; }
+.ls-cover-art { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow:hidden; color:#f7efd9; padding:9%; }
+.ls-cover-art .ls-cover-edition { font-family:Georgia,serif; font-size:clamp(6px,.7vw,10px); letter-spacing:.1em; opacity:.9; text-transform:uppercase; margin-bottom:10px; }
+.ls-cover-art .ls-cover-title { font-family:Georgia,'Times New Roman',serif; font-size:clamp(10px,1.3vw,18px); line-height:1.15; font-weight:700; text-transform:uppercase; max-height:60%; overflow:hidden; text-shadow:0 2px 3px rgba(0,0,0,.55); }
+.ls-cover-art .ls-cover-author { font-family:Georgia,serif; font-size:clamp(7px,.8vw,11px); margin-top:9px; opacity:.92; }
+.ls-cover-art.p0 { background:radial-gradient(ellipse at 50% 25%,#77654c,#342c23 65%,#171c19); }
+.ls-cover-art.p1 { background:linear-gradient(145deg,#172e2b,#4e5042 46%,#171c18); }
+.ls-cover-art.p2 { background:linear-gradient(160deg,#493c2d,#1c211d 55%,#111); }
+.ls-cover-art.p3 { background:linear-gradient(135deg,#263a4d,#141c2d 63%,#0e1118); }
+.ls-cover-art.p4 { background:linear-gradient(155deg,#513c2a,#1f1712 70%,#090909); }
+.ls-cover-art.p5 { background:linear-gradient(130deg,#46503b,#1d2c22 60%,#101610); }
+.ls-cover-art.p6 { background:linear-gradient(135deg,#53333a,#281d22 66%,#100c11); }
+.ls-cover-art.p7 { background:linear-gradient(155deg,#4c493f,#272c30 60%,#101215); }
+.ls-cover-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.ls-cover-badge { position:absolute; z-index:5; left:4px; top:4px; width:21px; height:21px; display:grid; place-items:center; background:#fff; color:#111; border:1px solid #111; box-shadow:1px 1px 2px rgba(0,0,0,.3); font-size:11px; }
+.ls-cover-heart { position:absolute; z-index:5; right:4px; top:4px; width:22px; height:22px; display:grid; place-items:center; background:#e8c1b6; color:#4e2822; border:1px solid #111; border-radius:2px 10px 10px 10px; font-size:12px; }
+.ls-book-caption { display:block; max-width:100%; margin-top:7px; color:#1a2118; font-size:11px; font-weight:800; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ls-book-subcaption { display:block; color:#485345; font-size:9px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Adornos predeterminados: reposan sobre la balda de madera, en el extremo
+   derecho, SIN invadir la zona de los libros en ningún tamaño de pantalla. */
+.ls-shelf-ornament { position:absolute; z-index:3; right:clamp(8px,2.8vw,44px); bottom:calc(var(--ls-board-top,63px) - 4px); font-size:clamp(30px,4.4vw,56px); line-height:1.05; white-space:nowrap; filter:drop-shadow(2px 4px 4px rgba(0,0,0,.28)); pointer-events:none; user-select:none; -webkit-user-select:none; }
+.ls-shelf-ornament.second { font-size:clamp(32px,4.8vw,60px); }
+.ls-sticker-layer { position:absolute; z-index:8; width:100%; height:100%; inset:0; pointer-events:none; }
+.ls-sticker { position:absolute; pointer-events:none; max-width:28%; max-height:45%; object-fit:contain; filter:drop-shadow(3px 5px 4px rgba(0,0,0,.23)); user-select:none; -webkit-user-drag:none; }
+.ls-sticker.editable { pointer-events:auto; cursor:grab; touch-action:none; }
+.ls-sticker.editable:active { cursor:grabbing; outline:1px dashed #263926; }
+.ls-placement-hint { position:sticky; top:6px; z-index:40; width:max-content; max-width:100%; margin:0 auto 8px; padding:7px 12px; display:flex; align-items:center; gap:12px; background:#101710; color:#fff; border:1px solid #fff; box-shadow:0 3px 12px #0004; font-size:11px; }
+.ls-placement-hint button { background:#fff; color:#111; border:0; padding:6px 12px; font-size:10px; font-weight:900; }
+.ls-cover-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:24px 18px; padding:20px 2px 25px; }
+.ls-cover-item { border:0; background:transparent; color:#111; text-align:left; padding:0; min-width:0; }
+.ls-cover-item .ls-book-front { width:100%; height:auto; aspect-ratio:3/4; }
+.ls-cover-item.selected .ls-book-front { outline:3px solid #142015; outline-offset:3px; }
+.ls-list { display:flex; flex-direction:column; gap:7px; padding:12px 0 20px; }
+.ls-list-item { display:flex; align-items:center; gap:13px; width:100%; text-align:left; border:1px solid rgba(15,25,15,.5); background:rgba(255,255,255,.65); padding:8px; color:#131a12; min-width:0; }
+.ls-list-item.selected { outline:2px solid #1b2a1b; }
+.ls-list-thumb { width:43px; height:60px; flex:0 0 auto; position:relative; overflow:hidden; border:1px solid #222; }
+.ls-list-thumb .ls-cover-art { padding:4px; }
+.ls-list-thumb .ls-cover-title { font-size:6px; }
+.ls-list-copy { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
+.ls-list-title { font-weight:850; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ls-list-author { font-family:Georgia,serif; font-style:italic; color:#53604e; font-size:11px; }
+.ls-list-progress { width:100%; max-width:250px; height:5px; background:#d8dccf; margin-top:4px; }
+.ls-list-progress span { display:block; height:100%; background:#596e53; }
+.ls-list-side { display:flex; align-items:center; gap:10px; flex:0 0 auto; font-size:10px; font-weight:800; }
+.ls-list-open { width:30px; height:30px; border:1px solid #182318; background:#182318; color:#fff; border-radius:50%; }
+.ls-pagination { width:100%; max-width:1500px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 16px 0; padding-bottom:calc(6px + env(safe-area-inset-bottom,0px)); margin:5px auto 0; border-top:1px solid rgba(23,36,22,.55); color:#161d15; }
+.ls-page-actions { display:flex; align-items:center; gap:clamp(10px,3vw,34px); }
+.ls-page-button { border:0; background:transparent; color:#111811; width:33px; height:34px; font-size:27px; display:grid; place-items:center; }
+.ls-page-button:disabled { opacity:.28; cursor:default; }
+.ls-page-label { font-size:13px; font-weight:900; min-width:100px; text-align:center; border:0; background:transparent; color:inherit; cursor:pointer; padding:6px 8px; }
+.ls-settings-overlay,.ls-edit-overlay,.ls-reader-demo-overlay { position:fixed; z-index:12000; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.68); padding:14px; }
+.ls-settings-panel,.ls-edit-panel { width:min(650px,100%); max-height:90vh; overflow:auto; background:#f7f6ec; color:#192018; border:1px solid #1b271a; box-shadow:0 20px 60px rgba(0,0,0,.4); padding:18px; }
+.ls-modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #bdc5b7; padding-bottom:10px; margin-bottom:14px; }
+.ls-modal-head h3 { margin:0; font-family:Georgia,serif; font-size:22px; }
+.ls-modal-close { width:32px; height:32px; background:#172017; color:white; border:0; }
+.ls-settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+.ls-setting-card { border:1px solid #bdc5b7; background:rgba(255,255,255,.65); padding:12px; min-width:0; }
+.ls-setting-card h4 { margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+.ls-setting-card p { margin:0 0 9px; font-size:11px; line-height:1.4; color:#53604e; }
+.ls-setting-card input[type=file] { width:100%; font-size:10px; }
+.ls-setting-card select,.ls-setting-card input[type=range] { width:100%; }
+.ls-setting-button { margin-top:8px; border:1px solid #172017; background:#172017; color:#fff; padding:7px 10px; font-size:10px; font-weight:800; }
+.ls-sticker-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.ls-sticker-thumb { width:52px; height:52px; object-fit:contain; padding:3px; border:1px solid #adb8a8; background:#fff; }
+.ls-help { font-size:10px; color:#56614f; line-height:1.45; margin-top:12px; }
+.ls-edit-fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.ls-edit-fields label { display:flex; flex-direction:column; gap:4px; font-size:10px; font-weight:800; text-transform:uppercase; }
+.ls-edit-fields input,.ls-edit-fields textarea { width:100%; min-width:0; border:1px solid #aeb8a9; background:#fff; color:#182018; padding:8px; font-size:12px; text-transform:none; }
+.ls-edit-fields .wide { grid-column:1/-1; }
+.ls-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:200px; color:#344232; text-align:center; font-size:13px; }
+.ls-empty i { font-size:36px; opacity:.5; }
+.ls-demo-reader-overlay { background:#e6e5dc; color:#1a2119; }
+.ls-demo-reader { width:min(950px,100%); height:min(94vh,1100px); display:flex; flex-direction:column; background:#f3f0e5; border:1px solid #333; box-shadow:0 15px 50px #0007; }
+.ls-demo-reader-head { min-height:52px; background:#141a14; color:white; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 13px; }
+.ls-demo-reader-head button { border:1px solid #667062; background:transparent; color:white; padding:7px 10px; }
+.ls-demo-paper { flex:1; overflow:auto; max-width:760px; width:90%; margin:22px auto; padding:clamp(24px,6vw,65px); background:#fffdf6; color:#2b2924; border:1px solid #d5d0c3; box-shadow:0 5px 25px rgba(0,0,0,.12); font-family:Georgia,serif; line-height:1.8; }
+.ls-demo-reader-foot { display:flex; align-items:center; justify-content:center; gap:15px; padding:10px; background:#deddd3; }
+.ls-demo-reader-foot button { border:1px solid #303a2e; background:#fff; padding:7px 13px; }
+.ls-reader-react-host { width:100%; height:100%; min-height:0; display:flex; flex-direction:column; }
+#viewer-section { overflow:hidden; }
+/* Touch targets, safe areas and compact layouts for iOS/Android/tablets. */
+@media (max-width:900px) {
+  .ls-feature { grid-template-columns:190px minmax(0,1fr); min-height:240px; gap:18px; }
+  .ls-feature-cover { width:180px; }
+  .ls-cover-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .ls-books-on-board { padding:0 20px; padding-right:clamp(130px,17vw,180px); }
+  .ls-shelf-ornament { right:12px; }
+}
+@media (max-width:600px) {
+  .lumin-biblio { padding:7px 8px calc(15px + env(safe-area-inset-bottom)); background-size:260px 260px; }
+  .ls-topline { font-size:10px; min-height:28px; }
+  .ls-brand { font-size:9px; gap:5px; }
+  .ls-top-action { min-width:28px; height:28px; padding:0 7px; }
+  .ls-feature { grid-template-columns:98px minmax(0,1fr); min-height:0; gap:12px; margin-bottom:10px; padding:4px 1px 10px; align-items:center; }
+  .ls-feature-cover { width:98px; min-height:0; aspect-ratio:3/4; }
+  .ls-feature-title { font-size:clamp(17px,5.4vw,25px); line-height:1.08; }
+  .ls-feature-author { font-size:15px; }
+  .ls-feature-description { font-size:10px; -webkit-line-clamp:2; line-clamp:2; }
+  .ls-feature-meta { font-size:9px; }
+  .ls-tags { gap:4px; }
+  .ls-tag { font-size:8px; padding:4px 7px; }
+  .ls-progress-row { font-size:9px; gap:5px; }
+  .ls-progress-track { height:10px; }
+  .ls-feature-actions { display:none; }
+  .ls-main-nav { grid-template-columns:38px repeat(4,minmax(0,1fr)) 38px; min-height:39px; margin-bottom:6px; }
+  .ls-nav-button { padding:5px 3px; font-size:9px; gap:3px; }
+  .ls-nav-icon { font-size:15px; }
+  .ls-nav-button .ls-count { display:none; }
+  .ls-toolbar { gap:5px; margin-bottom:4px; }
+  .ls-filter { padding:4px 7px; font-size:9px; }
+  .ls-search-wrap input { width:140px; height:28px; }
+  .ls-sort { height:28px; max-width:95px; font-size:9px; }
+  .ls-mode-switch button { width:28px; height:28px; }
+  .ls-shelf-stage { min-height:310px; }
+  .ls-wood-shelf { min-height:178px; margin-bottom:10px; padding:6px 3px 15px; }
+  .ls-wood-board { bottom:7px; height:35px; }
+  .ls-books-on-board { min-height:165px; gap:4px; padding:0 8px; padding-right:84px; }
+  .ls-book-front { width:clamp(67px,19vw,108px); height:clamp(108px,31vw,160px); }
+  .ls-book-spine { width:clamp(22px,6vw,31px); height:var(--spine-height,145px); }
+  .ls-spine-title { font-size:8px; }
+  .ls-spine-author { display:none; }
+  .lumin-biblio { --ls-board-top:42px; }
+  .ls-shelf-ornament { font-size:22px; right:8px; }
+  .ls-shelf-ornament.second { font-size:24px; right:8px; }
+  .ls-cover-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px 10px; padding:12px 2px; }
+  .ls-cover-caption { font-size:9px; }
+  .ls-list-item { gap:8px; padding:6px; }
+  .ls-list-side { font-size:9px; gap:5px; }
+  .ls-list-thumb { width:35px; height:50px; }
+  .ls-list-title { font-size:11px; }
+  .ls-pagination { padding:6px 4px 0; }
+  .ls-page-actions { gap:6px; }
+  .ls-page-button { font-size:22px; width:28px; }
+  .ls-page-label { min-width:80px; font-size:10px; }
+  .ls-settings-grid,.ls-edit-fields { grid-template-columns:1fr; }
+  .ls-edit-fields .wide { grid-column:auto; }
+}
+
+/* === Ajustes responsivos y táctiles de la estantería (Android/iOS/PC/tablet/Linux) === */
+.lumin-biblio { -webkit-tap-highlight-color:transparent; }
+.lumin-biblio button { touch-action:manipulation; }
+.ls-book-button { -webkit-user-select:none; user-select:none; }
+.ls-sticker { will-change:left,top; }
+/* Clave en móviles: el ancho del botón de cada libro se ciñe al ancho de su
+   portada (los títulos se recortan con elipsis). Antes, el texto del título
+   ensanchaba el botón, la fila desbordaba la pantalla y los adornos quedaban
+   encima de los libros en Android. */
+.ls-books-on-board .ls-book-caption,
+.ls-books-on-board .ls-book-subcaption { max-width:clamp(92px,12.5vw,172px); }
+@media (max-width:600px) {
+  .ls-books-on-board .ls-book-caption,
+  .ls-books-on-board .ls-book-subcaption { max-width:clamp(67px,19vw,108px); }
+}
+/* Texto de accesibilidad de los lomos: de verdad invisible (sin esta regla el
+   título se veía como texto plano y ensanchaba los botones de los lomos). */
+.ls-visually-hidden { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap; border:0; }
+@media (min-width:1600px) {
+  .lumin-biblio { padding-left:clamp(36px,3.6vw,84px); padding-right:clamp(36px,3.6vw,84px); }
+}
+@media (min-width:601px) and (max-width:900px) {
+  .ls-feature { min-height:220px; }
+  .ls-shelf-stage { min-height:360px; }
+  .ls-wood-shelf { min-height:225px; }
+}
+/* Teléfonos en horizontal (baja altura): estantería compacta sin recortes */
+@media (max-width:900px) and (max-height:480px) and (orientation:landscape) {
+  .lumin-biblio { padding-top:calc(8px + env(safe-area-inset-top,0px)); }
+  .ls-feature { grid-template-columns:84px minmax(0,1fr); min-height:0; gap:14px; align-items:center; margin-bottom:8px; }
+  .ls-feature-cover { width:84px; min-height:0; aspect-ratio:3/4; }
+  .ls-feature-description { display:none; }
+  .ls-feature-actions { display:none; }
+  .ls-main-nav { margin-bottom:5px; }
+  .ls-shelf-stage { min-height:250px; }
+  .ls-wood-shelf { min-height:158px; margin-bottom:8px; }
+  .ls-books-on-board { min-height:132px; padding-right:clamp(130px,17vw,170px); }
+  .ls-demo-reader { height:min(88vh,1000px); }
+}
+/* Teléfonos muy estrechos */
+@media (max-width:360px) {
+  .ls-feature { grid-template-columns:84px minmax(0,1fr); gap:10px; }
+  .ls-feature-cover { width:84px; }
+  .ls-filter { padding:4px 6px; font-size:9px; }
+  .ls-mode-switch button { width:26px; height:26px; }
+  .ls-search-wrap input { width:min(150px,52vw); }
+  .ls-books-on-board { padding-right:86px; }
+  .ls-shelf-ornament { font-size:18px; }
+  .ls-shelf-ornament.second { font-size:20px; }
+  .ls-nav-button { font-size:8px; }
+  .ls-wood-shelf .ls-book-front { width:62px; }
+  .ls-books-on-board .ls-book-caption,
+  .ls-books-on-board .ls-book-subcaption { max-width:62px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lumin-biblio *, .lumin-biblio *:before, .lumin-biblio *:after { transition:none !important; animation:none !important; scroll-behavior:auto !important; }
+}
+
 </style>
 <base target="_blank">
+    <!-- React 18: estantería visual del diseño nuevo (el visor clásico no depende de React). -->
+    <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 </head>
 
 <body>
@@ -5003,6 +5306,10 @@
                 <i class="fas fa-wifi-slash"></i>
                 <span>Sin conexión — Solo libros guardados disponibles</span>
             </div>
+
+            <!-- Estantería React (diseño nuevo). Si React no carga, el listado
+                 clásico que sigue abajo sigue siendo funcional. -->
+            <div id="lumin-library-react-root" aria-label="Estantería Lumin"></div>
 
             <!-- Hero Section / Mi Biblioteca Personal VIP -->
             <div class="library-hero-section" style="text-align: center; margin-top: 40px; width: 100%;">
@@ -10905,6 +11212,363 @@
 
         // Inicializar atajos de accesibilidad al cargar
         document.addEventListener('DOMContentLoaded', setupAccessibilityKeys);
+
+        // =====================================================================
+        // LUMIN React Shelf + React host for the original reader.
+        // The backend continues to deliver the final, already-decrypted PDF.
+        // This UI never decrypts DRM; it passes the file ID to the original
+        // openBook() flow, which requests the final PDF from Google Apps Script
+        // or reads the cached final PDF from LuminOfflineDB.
+        // =====================================================================
+        (function () {
+            'use strict';
+            var h = React.createElement;
+            var IS_DEMO = window.LUMIN_REACT_DEMO === true;
+            var NAV = [
+                { id: 'home', label: 'Home', icon: 'fa-book-open' },
+                { id: 'recent', label: 'Recent', icon: 'fa-clock' },
+                { id: 'series', label: 'Series', icon: 'fa-layer-group' },
+                { id: 'genres', label: 'Géneros', icon: 'fa-tags' }
+            ];
+            var PALETTES = [
+                ['#584637','#191e19'],['#173b39','#111a1b'],['#4d3929','#241911'],['#213952','#101922'],
+                ['#4b302d','#1b1113'],['#46543c','#172017'],['#514050','#211625'],['#48463d','#181b1a']
+            ];
+            var DEMO_BOOK_ROWS = [
+                ['The Hound of the Baskervilles - Arthur Conan Doyle',37,300,true,'Sherlock Holmes','Fiction','Mystery'],
+                ['Craig Kennedy Stories - Arthur B. Reeve',0,0,true,'Craig Kennedy','Mystery','Detective'],
+                ['The Mystery of Edwin Drood - Charles Dickens',0,0,true,'Charles Dickens','Fiction','Mystery'],
+                ['The Documents in the Case - Dorothy L. Sayers',0,0,false,'','Fiction','Mystery'],
+                ['At the Villa Rose - A. E. W. Mason',100,100,true,'Inspector Hanaud','Fiction','Mystery'],
+                ['The Brooklyn Murders - A. E. W. Mason',0,0,true,'Inspector Hanaud','Fiction','Mystery'],
+                ['Strong Poison - Dorothy L. Sayers',0,0,true,'Lord Peter Wimsey','Fiction','Mystery'],
+                ['The Maltese Falcon - Dashiell Hammett',0,0,true,'Continental Op','Fiction','Crime'],
+                ['The Mystery at Lilac Inn - Carolyn Keene',0,0,true,'Nancy Drew','Young Adult','Mystery'],
+                ['The Secret of the Old Clock - Carolyn Keene',0,0,true,'Nancy Drew','Young Adult','Mystery'],
+                ['Pride and Prejudice - Jane Austen',100,100,true,'','Classic','Romance'],
+                ['Frankenstein - Mary Shelley',42,254,false,'','Classic','Gothic'],
+                ['Dracula - Bram Stoker',0,0,true,'','Classic','Gothic'],
+                ['The Picture of Dorian Gray - Oscar Wilde',15,254,false,'','Classic','Gothic'],
+                ['Alice’s Adventures in Wonderland - Lewis Carroll',0,0,true,'','Classic','Fantasy'],
+                ['The Time Machine - H. G. Wells',64,210,false,'','Classic','Science fiction'],
+                ['Jane Eyre - Charlotte Brontë',0,0,true,'','Classic','Romance'],
+                ['The War of the Worlds - H. G. Wells',0,0,false,'','Classic','Science fiction'],
+                ['Little Women - Louisa May Alcott',25,180,true,'','Classic','Family'],
+                ['The Secret Garden - Frances Hodgson Burnett',0,0,true,'','Classic','Children'],
+                ['Treasure Island - Robert Louis Stevenson',0,0,true,'','Classic','Adventure'],
+                ['The Count of Monte Cristo - Alexandre Dumas',340,340,false,'','Classic','Adventure'],
+                ['The Call of the Wild - Jack London',0,0,true,'','Classic','Adventure'],
+                ['The Adventures of Sherlock Holmes - Arthur Conan Doyle',12,290,false,'Sherlock Holmes','Fiction','Mystery'],
+                ['Moby-Dick - Herman Melville',0,0,false,'','Classic','Adventure'],
+                ['The Wonderful Wizard of Oz - L. Frank Baum',0,0,true,'','Classic','Fantasy'],
+                ['A Tale of Two Cities - Charles Dickens',88,440,false,'','Classic','Historical'],
+                ['The Odyssey - Homer',0,0,true,'','Classic','Epic'],
+                ['The Jungle Book - Rudyard Kipling',100,100,true,'','Classic','Adventure'],
+                ['The Scarlet Letter - Nathaniel Hawthorne',0,0,false,'','Classic','Classic']
+            ];
+
+            function cleanText(v) { return String(v || '').replace(/\s+/g,' ').trim(); }
+            function normalise(v) { return cleanText(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+            function hashText(v) { var s=String(v||'Lumin'), x=0; for(var i=0;i<s.length;i++) x=((x<<5)-x+s.charCodeAt(i))|0; return Math.abs(x); }
+            function splitTitle(name) { var p=String(name||'Documento').split(' - '); return {title:cleanText(p.shift())||'Documento',author:cleanText(p.join(' - '))||'Lumin VIP'}; }
+            function namespace() {
+                if (IS_DEMO) return 'demo';
+                try { return (typeof currentUser!=='undefined' && currentUser && currentUser.telegram) ? 'user_'+String(currentUser.telegram).replace(/[^a-zA-Z0-9_-]/g,'_') : 'device'; } catch(e) { return 'device'; }
+            }
+            function progressFor(book) {
+                var page=0,total=0;
+                if (IS_DEMO) { page=Number(book.demoProgress||0); total=Number(book.demoTotal||0); }
+                else {
+                    try { if (typeof currentUser!=='undefined' && currentUser && currentUser.telegram) {
+                        page=parseInt(localStorage.getItem('lumin_progress_'+currentUser.telegram+'_'+book.id),10)||0;
+                        total=parseInt(localStorage.getItem('lumin_total_'+currentUser.telegram+'_'+book.id),10)||0;
+                    } } catch(e) {}
+                }
+                var percent=total>0?Math.max(0,Math.min(100,Math.round(page/total*100))):0;
+                return {page:page,total:total,percent:percent,status:total>0&&percent>=100?'finished':(page>0?'reading':'unread')};
+            }
+            function storeOpen() {
+                return new Promise(function(resolve) {
+                    if (!window.indexedDB) { resolve(null); return; }
+                    var req=indexedDB.open('LuminShelfPersonalization',1);
+                    req.onupgradeneeded=function(){var db=req.result;if(!db.objectStoreNames.contains('assets'))db.createObjectStore('assets',{keyPath:'key'});};
+                    req.onsuccess=function(){resolve(req.result);}; req.onerror=function(){resolve(null);};
+                });
+            }
+            var ShelfStore = {
+                prefix:function(){return 'lumin-shelf:'+namespace()+':';},
+                getAll:function(){var self=this;return storeOpen().then(function(db){if(!db)return self.getLocalFallback();return new Promise(function(resolve){var r=db.transaction('assets','readonly').objectStore('assets').getAll();r.onsuccess=function(){resolve((r.result||[]).filter(function(x){return x.key.indexOf(self.prefix())===0;}));};r.onerror=function(){resolve([]);};});});},
+                put:function(key,value){var full=this.prefix()+key;return storeOpen().then(function(db){if(!db){try{localStorage.setItem(full,JSON.stringify(value));}catch(e){}return;}return new Promise(function(resolve){var tx=db.transaction('assets','readwrite');tx.objectStore('assets').put({key:full,value:value});tx.oncomplete=resolve;tx.onerror=resolve;});});},
+                remove:function(key){var full=this.prefix()+key;return storeOpen().then(function(db){if(!db){try{localStorage.removeItem(full);}catch(e){}return;}return new Promise(function(resolve){var tx=db.transaction('assets','readwrite');tx.objectStore('assets').delete(full);tx.oncomplete=resolve;tx.onerror=resolve;});});},
+                getLocalFallback:function(){var out=[];try{var p=this.prefix();for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(p)===0){try{out.push({key:k,value:JSON.parse(localStorage.getItem(k))});}catch(e){}}}}catch(e){}return out;}
+            };
+            function fileToDataURL(file) { return new Promise(function(resolve,reject){var r=new FileReader();r.onload=function(){resolve(String(r.result));};r.onerror=reject;r.readAsDataURL(file);}); }
+            function getLastOpened(book) { try{return parseInt(localStorage.getItem('lumin_last_opened_'+namespace()+'_'+book.id),10)||0;}catch(e){return 0;} }
+            function defaultWallpaper() {
+                // Dense, soft-green botanical tile inspired by the reference image.
+                var svg='<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 420 420">'+
+                '<rect width="420" height="420" fill="#f8f8ef"/>'+ 
+                '<g fill="none" stroke="#829d7f" stroke-width="2.4" stroke-linecap="round" opacity=".78">'+
+                '<path d="M-18 430C40 360 58 292 88 224S136 90 174-15M14 428C80 370 132 318 155 246S188 93 237-20M180 445C205 355 238 303 274 236S333 108 367-20M292 445C270 354 294 288 337 228S385 113 440 48M-20 160C55 126 116 122 165 148S258 212 330 173 402 110 445 101"/>'+ 
+                '<path d="M43 366Q-3 321 10 276M68 319Q115 293 137 247M96 267Q52 230 52 190M127 199Q170 178 185 128M158 128Q120 91 133 43M210 364Q163 331 171 286M242 305Q291 291 312 244M285 225Q242 187 254 143M326 145Q372 121 386 73M353 353Q398 311 407 270M-5 144Q31 106 75 110M95 143Q104 95 83 63M180 160Q219 118 216 75M245 187Q300 171 318 128M333 186Q379 211 411 196"/></g>'+ 
+                '<g fill="#a8bea0" fill-opacity=".48" stroke="#789174" stroke-width="1.1">'+
+                '<path d="M20 332C-8 311-9 284 15 275 36 298 34 319 20 332ZM36 346C62 320 88 320 93 343 73 362 50 361 36 346ZM61 291C36 269 39 246 62 242 82 264 79 281 61 291ZM83 269C105 243 130 242 137 264 117 285 97 284 83 269ZM83 225C55 205 54 181 75 175 96 195 97 212 83 225ZM106 225C128 199 153 197 160 219 141 240 121 240 106 225ZM132 171C107 148 109 124 132 119 152 140 149 158 132 171ZM151 167C176 140 199 143 205 166 185 185 164 184 151 167ZM163 87C137 66 138 43 159 37 181 58 180 75 163 87ZM185 105C209 80 232 84 238 107 218 126 198 122 185 105Z"/>'+ 
+                '<path d="M183 330C156 309 159 285 182 278 201 298 199 316 183 330ZM203 348C228 322 251 322 259 345 239 365 218 363 203 348ZM220 281C194 258 197 235 220 229 242 250 238 267 220 281ZM244 273C266 248 290 250 297 273 277 291 258 290 244 273ZM257 218C231 196 235 172 258 166 278 187 275 205 257 218ZM280 207C304 181 326 185 333 207 313 227 294 225 280 207ZM308 157C283 135 287 111 309 105 330 126 326 144 308 157ZM330 163C352 137 375 139 382 162 362 181 344 180 330 163ZM352 82C329 60 333 37 355 31 375 51 370 69 352 82ZM374 99C395 74 417 77 423 99 404 119 387 116 374 99Z"/>'+ 
+                '<path d="M13 135C-8 113-5 91 17 84 38 105 34 122 13 135ZM35 152C59 127 82 130 89 152 69 171 49 169 35 152ZM279 385C254 364 257 340 280 333 300 354 297 372 279 385ZM302 401C326 377 350 380 357 402 337 419 316 418 302 401ZM386 306C362 285 364 261 386 255 406 275 404 292 386 306Z"/></g>'+ 
+                '<g fill="none" stroke="#91a98c" stroke-width="1.2" opacity=".75"><path d="M20 332l-5-42m21 56 33-30M61 291l1-41m22 19 43-16M83 225l-5-43m28 43 42-19M132 171l0-47m19 43 39-10M163 87l-4-42m24 60 45-9M183 330l-2-44m22 62 42-24M220 281l0-44m24 36 43-10M257 218l1-45m22 34 44-15M308 157l1-47m21 53 43-11"/></g>'+ 
+                '<g fill="#a1b99a" opacity=".45"><circle cx="11" cy="22" r="3"/><circle cx="212" cy="35" r="3"/><circle cx="398" cy="220" r="3"/><circle cx="200" cy="405" r="3"/><circle cx="380" cy="390" r="2"/></g></svg>';
+                return 'url("data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)+'")';
+            }
+            function CoverArt(props) {
+                var book=props.book||{}, parts=splitTitle(book.name), ix=hashText(book.name)%PALETTES.length;
+                return h('div',{className:'ls-cover-art p'+ix},props.image?h('img',{className:'ls-cover-image',src:props.image,alt:'Portada '+parts.title}):null,
+                    !props.image?h(React.Fragment,null,h('span',{className:'ls-cover-edition'},'LUMIN · BIBLIOTECA'),h('span',{className:'ls-cover-title'},parts.title),h('span',{className:'ls-cover-author'},parts.author)):null);
+            }
+            function demoBooks() {
+                var now=Date.now();
+                return DEMO_BOOK_ROWS.map(function(r,i){return {id:'demo-'+i,fileId:'demo-'+i,name:r[0],size:390000+i*28031,date:now-i*86400000*2,isOffline:r[3],demoProgress:r[1],demoTotal:r[2],demoSeries:r[4],demoGenre:r[6],demoDescription:i===0?'It would be hard to nominate a more well-known character in English literature than the austere analytical detective Sherlock Holmes, created by Arthur Conan Doyle.':('Una muestra de lectura para probar la estantería Lumin y sus opciones de organización.')};});
+            }
+
+            class LuminShelfApp extends React.Component {
+                constructor(props) {
+                    super(props);
+                    var initial=IS_DEMO?demoBooks():((typeof allBooks!=='undefined'&&Array.isArray(allBooks))?allBooks.slice():[]);
+                    var savedMode='spines';try{savedMode=localStorage.getItem('lumin_shelf_mode_'+namespace())||'spines';}catch(e){}
+                    this.state={books:initial,nav:'home',quick:'all',mode:['covers','list','spines'].indexOf(savedMode)>=0?savedMode:'spines',sort:'recent',query:'',searchOpen:false,page:0,selectedId:initial.length?initial[0].id:null,metadata:{},coverImages:{},wallpaper:null,wallpaperFit:'cover',stickers:[],settingsOpen:false,placementMode:false,editOpen:false,editDraft:{},categoryFilter:'all',demoReader:null,demoPage:1,stickerWidth:88,clock:new Date()};
+                    this.stageRef=React.createRef(); this.dragging=null;
+                    this.onSearchChange=this.onSearchChange.bind(this);
+                }
+                componentDidMount(){
+                    window.LuminShelfApp=this;
+                    this.loadPersonalization();
+                    this.clockTimer=setInterval(()=>this.setState({clock:new Date()}),30000);
+                    if(this.getSelectedBook())this.loadPdfCover(this.getSelectedBook());
+                }
+                componentWillUnmount(){clearInterval(this.clockTimer);if(window.LuminShelfApp===this)delete window.LuminShelfApp;}
+                componentDidUpdate(prevProps,prevState){
+                    if(prevState.selectedId!==this.state.selectedId||prevState.books!==this.state.books){var b=this.getSelectedBook();if(b)this.loadPdfCover(b);}
+                }
+                loadPersonalization(){
+                    var self=this;
+                    ShelfStore.getAll().then(function(records){
+                        var metadata={},coverImages={},stickers=[],wallpaper=null,wallpaperFit='cover';
+                        records.forEach(function(rec){var k=rec.key.slice(ShelfStore.prefix().length),v=rec.value||{};
+                            if(k==='wallpaper'){wallpaper=v.data||null;wallpaperFit=v.fit||'cover';}
+                            else if(k.indexOf('cover:')===0)coverImages[k.slice(6)]=v.data;
+                            else if(k.indexOf('meta:')===0)metadata[k.slice(5)]=v;
+                            else if(k.indexOf('sticker:')===0)stickers.push(v);
+                        });
+                        self.setState({metadata:metadata,coverImages:coverImages,stickers:stickers,wallpaper:wallpaper,wallpaperFit:wallpaperFit});
+                    });
+                }
+                refresh(books){
+                    var incoming=Array.isArray(books)?books.slice():[];
+                    var exists=incoming.some((b)=>String(b.id)===String(this.state.selectedId));
+                    this.setState({books:incoming,selectedId:exists?this.state.selectedId:(incoming[0]?incoming[0].id:null),page:0});
+                }
+                meta(book){return this.state.metadata[String(book.id)]||{};}
+                parts(book){var p=splitTitle(book.name),m=this.meta(book);return {title:m.title||p.title,author:m.author||p.author,description:m.description||(IS_DEMO?book.demoDescription:'')||'Documento de tu biblioteca personal. Selecciona «Leer» para abrir el PDF final en el visor Lumin.',series:m.series||(IS_DEMO?book.demoSeries:''),genre:m.genre||(IS_DEMO?book.demoGenre:'')};}
+                visibleBooks(state){
+                    var st=state||this.state,books=st.books.slice(),self=this;
+                    if(st.nav==='recent')books.sort(function(a,b){return getLastOpened(b)-getLastOpened(a)||Number(b.date||0)-Number(a.date||0);});
+                    if(st.nav==='series'&&st.categoryFilter!=='all')books=books.filter(function(b){return self.parts(b).series===st.categoryFilter;});
+                    if(st.nav==='genres'&&st.categoryFilter!=='all')books=books.filter(function(b){return self.parts(b).genre===st.categoryFilter;});
+                    if(st.quick==='reading')books=books.filter(function(b){return progressFor(b).status==='reading';});
+                    if(st.quick==='unread')books=books.filter(function(b){return progressFor(b).status==='unread';});
+                    if(st.quick==='finished')books=books.filter(function(b){return progressFor(b).status==='finished';});
+                    if(st.quick==='offline')books=books.filter(function(b){return !!b.isOffline;});
+                    var q=normalise(st.query);if(q)books=books.filter(function(b){var p=self.parts(b);return normalise(b.name+' '+p.title+' '+p.author+' '+p.series+' '+p.genre).indexOf(q)!==-1;});
+                    if(st.sort==='az')books.sort(function(a,b){return self.parts(a).title.localeCompare(self.parts(b).title,'es');});
+                    else if(st.sort==='progress')books.sort(function(a,b){return progressFor(b).percent-progressFor(a).percent;});
+                    else if(st.nav!=='recent')books.sort(function(a,b){return Number(b.date||0)-Number(a.date||0);});
+                    return books;
+                }
+                getSelectedBook(){var v=this.visibleBooks();return v.find((b)=>String(b.id)===String(this.state.selectedId))||v[0]||null;}
+                counts(){var books=this.state.books;return {home:books.length,recent:books.filter((b)=>getLastOpened(b)>0).length,series:books.filter((b)=>this.parts(b).series).length,genres:books.filter((b)=>this.parts(b).genre).length};}
+                selectNav(nav){var next=Object.assign({},this.state,{nav:nav,categoryFilter:'all',page:0,quick:'all'});var v=this.visibleBooks(next);this.setState({nav:nav,categoryFilter:'all',page:0,quick:'all',selectedId:v[0]?v[0].id:null});}
+                setMode(mode){this.setState({mode:mode,page:0});try{localStorage.setItem('lumin_shelf_mode_'+namespace(),mode);}catch(e){}}
+                selectBook(book){if(book)this.setState({selectedId:book.id});}
+                onSearchChange(e){var q=e.target.value;var next=Object.assign({},this.state,{query:q,page:0});var v=this.visibleBooks(next);this.setState({query:q,page:0,selectedId:v[0]?v[0].id:null});}
+                toggleSearch(){var open=!this.state.searchOpen;this.setState({searchOpen:open,query:'',page:0},()=>{var v=this.visibleBooks();this.setState({selectedId:v[0]?v[0].id:null});if(open){var el=document.getElementById('ls-search-input');if(el)el.focus();}});}
+                selectQuick(q){var next=Object.assign({},this.state,{quick:q,page:0});var v=this.visibleBooks(next);this.setState({quick:q,page:0,selectedId:v[0]?v[0].id:null});}
+                categoryNames(kind){var self=this;var vals=this.state.books.map(function(b){return self.parts(b)[kind];}).filter(Boolean);return Array.from(new Set(vals)).sort(function(a,b){return a.localeCompare(b,'es');});}
+                setCategory(value){var next=Object.assign({},this.state,{categoryFilter:value,page:0});var v=this.visibleBooks(next);this.setState({categoryFilter:value,page:0,selectedId:v[0]?v[0].id:null});}
+                pageMove(dir){var books=this.visibleBooks(),size=this.pageSize(),pages=Math.max(1,Math.ceil(books.length/size)),p=Math.max(0,Math.min(pages-1,this.state.page+dir));var first=books[p*size];this.setState({page:p,selectedId:first?first.id:this.state.selectedId});}
+                pageSize(){return this.state.mode==='covers'?9:(this.state.mode==='list'?10:9);}
+                openBook(book){if(!book)return;try{localStorage.setItem('lumin_last_opened_'+namespace()+'_'+book.id,String(Date.now()));}catch(e){}this.setState({selectedId:book.id});if(IS_DEMO){this.setState({demoReader:book,demoPage:1});return;}var id=book.fileId||book.id;if(typeof window.openBook==='function')window.openBook(id,book.name);}
+                loadPdfCover(book){
+                    var id=String(book.id),self=this;
+                    if(this.state.coverImages[id])return;
+                    if(IS_DEMO||!book.isOffline||typeof LuminOfflineDB==='undefined'||typeof pdfjsLib==='undefined')return;
+                    LuminOfflineDB.getBook(book.id).then(function(cached){if(!cached||!cached.data)return;var data=cached.data instanceof Uint8Array?cached.data:new Uint8Array(cached.data);return pdfjsLib.getDocument({data:data}).promise.then(function(pdf){return pdf.getPage(1).then(function(page){var v0=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(.65,245/v0.width)}),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(v.width));canvas.height=Math.max(1,Math.round(v.height));return page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise.then(function(){var dataUrl=canvas.toDataURL('image/jpeg',.78);self.setState(function(s){var map=Object.assign({},s.coverImages);map[id]=dataUrl;return {coverImages:map};});try{pdf.destroy();}catch(e){}});});});}).catch(function(){});
+                }
+                persistMeta(bookId,meta){var key=String(bookId),next=Object.assign({},this.state.metadata);next[key]=meta;this.setState({metadata:next});ShelfStore.put('meta:'+key,meta);}
+                openEdit(){var book=this.getSelectedBook();if(!book)return;var p=this.parts(book);this.setState({editDraft:{title:p.title,author:p.author,description:p.description,series:p.series,genre:p.genre},editOpen:true});}
+                updateDraft(name,value){var d=Object.assign({},this.state.editDraft);d[name]=value;this.setState({editDraft:d});}
+                saveEdit(){var b=this.getSelectedBook();if(!b)return;this.persistMeta(b.id,this.state.editDraft);this.setState({editOpen:false});}
+                async handleWallpaper(e){var f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp|gif)$/.test(f.type)){alert('Usa una imagen PNG, JPG, WebP o GIF.');return;}try{var data=await fileToDataURL(f);this.setState({wallpaper:data});ShelfStore.put('wallpaper',{data:data,fit:this.state.wallpaperFit});}catch(err){alert('No se pudo guardar la imagen en el dispositivo.');}e.target.value='';}
+                async handleStickers(e){var files=Array.from(e.target.files||[]).filter(function(f){return /^image\/(png|webp|jpeg)$/.test(f.type);});if(!files.length)return;var self=this;for(var i=0;i<files.length;i++){try{var data=await fileToDataURL(files[i]),id='stk_'+Date.now()+'_'+i;var item={id:id,data:data,x:Math.min(70,8+(i%4)*17),y:Math.min(30,5+Math.floor(i/4)*13),width:this.state.stickerWidth};this.setState(function(s){return {stickers:s.stickers.concat([item])};});ShelfStore.put('sticker:'+id,item);}catch(err){}}e.target.value='';}
+                async handleCover(e){var f=e.target.files&&e.target.files[0],b=this.getSelectedBook();if(!f||!b)return;try{var data=await fileToDataURL(f),id=String(b.id),map=Object.assign({},this.state.coverImages);map[id]=data;this.setState({coverImages:map});ShelfStore.put('cover:'+id,{data:data});}catch(err){alert('No se pudo guardar la portada.');}e.target.value='';}
+                removeSticker(id){var next=this.state.stickers.filter(function(s){return s.id!==id;});this.setState({stickers:next});ShelfStore.remove('sticker:'+id);}
+                clearWallpaper(){this.setState({wallpaper:null});ShelfStore.remove('wallpaper');}
+                changeWallpaperFit(fit){this.setState({wallpaperFit:fit});if(this.state.wallpaper)ShelfStore.put('wallpaper',{data:this.state.wallpaper,fit:fit});}
+                stickerDown(e,sticker){if(!this.state.placementMode)return;e.preventDefault();e.stopPropagation();this.dragging={id:sticker.id,startX:e.clientX,startY:e.clientY,x:sticker.x,y:sticker.y};try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}}
+                stickerMove(e,sticker){if(!this.dragging||this.dragging.id!==sticker.id||!this.stageRef.current)return;var r=this.stageRef.current.getBoundingClientRect(),dx=(e.clientX-this.dragging.startX)/r.width*100,dy=(e.clientY-this.dragging.startY)/r.height*100;var sw=Math.min(Number(sticker.width)||this.state.stickerWidth||88,r.width*0.28);var xMax=Math.max(0,Math.min(92,(r.width-sw-6)/r.width*100)),yMax=Math.max(0,Math.min(90,(r.height-sw*0.9-6)/r.height*100));var x=Math.max(0,Math.min(xMax,this.dragging.x+dx)),y=Math.max(0,Math.min(yMax,this.dragging.y+dy));this.setState(function(s){return {stickers:s.stickers.map(function(v){return v.id===sticker.id?Object.assign({},v,{x:x,y:y}):v;})};});}
+                stickerUp(e,sticker){if(!this.dragging||this.dragging.id!==sticker.id)return;this.dragging=null;var changed=this.state.stickers.find(function(v){return v.id===sticker.id;});if(changed)ShelfStore.put('sticker:'+sticker.id,changed);}
+                renderCover(book,extra){var image=this.state.coverImages[String(book.id)]||null;var prog=progressFor(book),meta=this.meta(book);return h('div',{className:'ls-book-front '+(extra||'')},h(CoverArt,{book:book,image:image}),book.isOffline?h('span',{className:'ls-cover-badge',title:'Disponible sin conexión'},h('i',{className:'fas fa-check'})):null,meta.favorite?h('span',{className:'ls-cover-heart'},h('i',{className:'fas fa-heart'})):null,prog.percent>0&&prog.percent<100?h('span',{className:'ls-cover-badge',style:{left:'auto',right:'4px',top:'auto',bottom:'4px',fontSize:'8px',width:'auto',padding:'0 4px'}},prog.percent+'%'):null);}
+                toggleFavorite(book){var m=Object.assign({},this.meta(book),{favorite:!this.meta(book).favorite});this.persistMeta(book.id,m);}
+                renderFeature(book){
+                    if(!book)return h('section',{className:'ls-feature'},h('div',{className:'ls-empty',style:{gridColumn:'1/-1'}},h('i',{className:'fas fa-book-open'}),'Tu estantería está vacía. Cuando se cargue tu biblioteca, los libros aparecerán aquí.'));
+                    var p=this.parts(book),prog=progressFor(book),percent=prog.percent,online=navigator.onLine;
+                    return h('section',{className:'ls-feature','aria-label':'Libro seleccionado'},
+                        h('div',{className:'ls-feature-cover'},h(CoverArt,{book:book,image:this.state.coverImages[String(book.id)]||null})),
+                        h('div',{className:'ls-feature-copy'},
+                            h('div',{className:'ls-feature-meta'},h('span',null,'LUMIN · BIBLIOTECA PERSONAL'),h('span',null,this.state.clock.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))),
+                            h('h1',{className:'ls-feature-title'},p.title),h('div',{className:'ls-feature-author'},p.author),
+                            h('div',{className:'ls-feature-description'},p.description),
+                            h('div',{className:'ls-tags'},p.series?h('span',{className:'ls-tag'},p.series):null,p.genre?h('span',{className:'ls-tag'},p.genre):null,h('span',{className:'ls-tag'},prog.status==='finished'?'Terminado':(prog.status==='reading'?'En lectura':'Por empezar')),h('span',{className:'ls-tag'},book.isOffline?'Guardado offline':(online?'Disponible online':'Solo online'))),
+                            h('div',{className:'ls-progress-row'},h('span',{className:'ls-progress-value'},percent+'%'),h('div',{className:'ls-progress-track'},h('div',{className:'ls-progress-fill',style:{width:percent+'%'}})),h('span',null,prog.total?'pág. '+prog.page+' / '+prog.total:(prog.page?'pág. '+prog.page:'Sin iniciar'))),
+                            h('div',{className:'ls-feature-actions'},h('button',{className:'ls-feature-button primary',onClick:()=>this.openBook(book)},h('i',{className:'fas fa-book-open'}),'Leer ahora'),h('button',{className:'ls-feature-button',onClick:()=>this.openEdit()},h('i',{className:'fas fa-pen'}),'Editar ficha'),h('button',{className:'ls-feature-button',onClick:()=>document.getElementById('ls-cover-input').click()},h('i',{className:'fas fa-image'}),'Cambiar portada'),h('button',{className:'ls-feature-button',onClick:()=>this.toggleFavorite(book)},h('i',{className:'fas fa-heart'}),this.meta(book).favorite?'Quitar favorito':'Favorito'))
+                        ),
+                        h('input',{id:'ls-cover-input',type:'file',accept:'image/png,image/jpeg,image/webp',style:{display:'none'},onChange:(e)=>this.handleCover(e)})
+                    );
+                }
+                renderNav(){var counts=this.counts();return h('nav',{className:'ls-main-nav','aria-label':'Navegación de biblioteca'},h('button',{className:'ls-nav-button active',title:'Biblioteca',onClick:()=>this.selectNav('home')},h('i',{className:'fas fa-book-open ls-nav-icon'})),NAV.map((t)=>h('button',{key:t.id,className:'ls-nav-button'+(this.state.nav===t.id?' active':''),onClick:()=>this.selectNav(t.id),'aria-pressed':this.state.nav===t.id},t.label,h('span',{className:'ls-count'},counts[t.id]||0))),h('button',{className:'ls-nav-button',title:'Buscar',onClick:()=>this.toggleSearch()},h('i',{className:'fas fa-search ls-nav-icon'})));}
+                renderToolbar(){var qs=[['all','Todos'],['reading','Leyendo'],['unread','Por leer'],['finished','Terminados'],['offline','Offline']];return h('div',{className:'ls-toolbar'+(this.state.searchOpen?' search-open':'')},h('div',{className:'ls-quick-filters'},qs.map((q)=>h('button',{key:q[0],className:'ls-filter'+(this.state.quick===q[0]?' active':''),onClick:()=>this.selectQuick(q[0])},q[1]))),h('div',{className:'ls-tools-right'},this.state.searchOpen?h('div',{className:'ls-search-wrap'},h('input',{id:'ls-search-input',type:'search',value:this.state.query,onChange:this.onSearchChange,placeholder:'Buscar novela…'}),h('button',{className:'ls-top-action',onClick:()=>this.setState({query:''})},h('i',{className:'fas fa-times'}))):null,h('select',{className:'ls-sort',value:this.state.sort,onChange:(e)=>this.setState({sort:e.target.value,page:0})},h('option',{value:'recent'},'Recientes'),h('option',{value:'az'},'Título A–Z'),h('option',{value:'progress'},'Progreso')),h('div',{className:'ls-mode-switch','aria-label':'Modo de estantería'},[['covers','fa-th-large','Portadas'],['list','fa-list','Lista'],['spines','fa-book','Lomos']].map((m)=>h('button',{key:m[0],className:this.state.mode===m[0]?'active':'',title:m[2],onClick:()=>this.setMode(m[0])},h('i',{className:'fas '+m[1]}))))));}
+                renderCategories(){if(this.state.nav!=='series'&&this.state.nav!=='genres')return null;var key=this.state.nav==='series'?'series':'genre',names=this.categoryNames(key);return h('div',{className:'ls-category-row'},h('button',{className:'ls-category-chip'+(this.state.categoryFilter==='all'?' active':''),onClick:()=>this.setCategory('all')},'Todos'),names.map((n)=>h('button',{key:n,className:'ls-category-chip'+(this.state.categoryFilter===n?' active':''),onClick:()=>this.setCategory(n)},n)),!names.length?h('span',{className:'ls-help'},'Todavía no hay '+(key==='series'?'series':'géneros')+' asignados. Selecciona un libro y usa «Editar ficha».'):null);}
+                renderFrontBook(book,index){var selected=String(this.state.selectedId)===String(book.id);return h('button',{key:book.id,className:'ls-book-button'+(selected?' selected':''),onClick:()=>this.selectBook(book),onDoubleClick:()=>this.openBook(book),title:this.parts(book).title, 'aria-label':'Seleccionar '+this.parts(book).title},this.renderCover(book),h('span',{className:'ls-book-caption'},this.parts(book).title),h('span',{className:'ls-book-subcaption'},this.parts(book).author));}
+                renderSpineBook(book,index,rowIndex){var selected=String(this.state.selectedId)===String(book.id),parts=this.parts(book),p=progressFor(book),ix=hashText(book.name)%PALETTES.length;
+                    var full=(rowIndex===0&&index<3)||(rowIndex>0&&index<2)||(p.percent>0&&index===3);
+                    if(full)return this.renderFrontBook(book,index);
+                    var height=152+(hashText(book.name)%58),pageHint=Number(p.total||0),sizeHint=Number(book.size||0),width=pageHint?Math.max(25,Math.min(43,Math.round(20+Math.sqrt(pageHint)*1.25))):Math.max(26,Math.min(42,Math.round(28+Math.log2(Math.max(1,sizeHint/100000))*2))),bg=PALETTES[ix];
+                    return h('button',{key:book.id,className:'ls-book-button'+(selected?' selected':''),onClick:()=>this.selectBook(book),onDoubleClick:()=>this.openBook(book),title:parts.title,'aria-label':'Seleccionar '+parts.title},h('span',{className:'ls-book-spine',style:{'--spine-height':height+'px',height:height+'px',width:width+'px',background:'linear-gradient(90deg,'+bg[0]+','+bg[1]+' 30%,'+bg[0]+' 72%,rgba(0,0,0,.45))'}},h('span',{className:'ls-spine-title'},parts.title),h('span',{className:'ls-spine-author'},parts.author)),h('span',{className:'ls-visually-hidden'},parts.title));
+                }
+                renderStickers(){var self=this;return h('div',{className:'ls-sticker-layer'},this.state.stickers.map(function(s){return h('img',{key:s.id,src:s.data,alt:'Adorno de estantería',className:'ls-sticker'+(self.state.placementMode?' editable':''),style:{left:s.x+'%',top:s.y+'%',width:'min('+((s.width||self.state.stickerWidth))+'px, 26vw)'},onPointerDown:(e)=>self.stickerDown(e,s),onPointerMove:(e)=>self.stickerMove(e,s),onPointerUp:(e)=>self.stickerUp(e,s),onPointerCancel:(e)=>self.stickerUp(e,s)});}));}
+                renderSpines(books){var rows=[books.slice(0,4),books.slice(4)];rows=rows.filter(function(r){return r.length;});var self=this;return h('div',{className:'ls-shelf-stage',ref:this.stageRef},rows.map(function(row,ri){return h('div',{key:'shelf-'+ri,className:'ls-wood-shelf'},h('div',{className:'ls-wood-board'}),h('div',{className:'ls-books-on-board'},row.map(function(b,i){return self.renderSpineBook(b,i,ri);})),h('div',{className:'ls-shelf-ornament'+(ri?' second':'')},ri?'🏺🍂':'🧺🍎🍁'));}),this.renderStickers());}
+                renderCovers(books){var self=this;return h('div',{className:'ls-cover-grid'},books.map(function(b){var sel=String(self.state.selectedId)===String(b.id);return h('button',{key:b.id,className:'ls-cover-item'+(sel?' selected':''),onClick:()=>self.selectBook(b),onDoubleClick:()=>self.openBook(b)},self.renderCover(b),h('span',{className:'ls-book-caption'},self.parts(b).title),h('span',{className:'ls-book-subcaption'},self.parts(b).author));}));}
+                renderList(books){var self=this;return h('div',{className:'ls-list'},books.map(function(b){var p=progressFor(b),sel=String(self.state.selectedId)===String(b.id);return h('div',{key:b.id,className:'ls-list-item'+(sel?' selected':''),onClick:()=>self.selectBook(b),onDoubleClick:()=>self.openBook(b)},h('div',{className:'ls-list-thumb'},h(CoverArt,{book:b,image:self.state.coverImages[String(b.id)]||null})),h('div',{className:'ls-list-copy'},h('span',{className:'ls-list-title'},self.parts(b).title),h('span',{className:'ls-list-author'},self.parts(b).author),h('div',{className:'ls-list-progress'},h('span',{style:{width:p.percent+'%'}}))),h('div',{className:'ls-list-side'},p.total?p.percent+'%':(b.isOffline?'Offline':'PDF'),h('button',{className:'ls-list-open',onClick:(e)=>{e.stopPropagation();self.openBook(b);}},h('i',{className:'fas fa-play'}))));}));}
+                renderShelf(){
+                    var books=this.visibleBooks();
+                    var size=this.pageSize();
+                    var pages=Math.max(1,Math.ceil(books.length/size));
+                    var page=Math.min(this.state.page,pages-1);
+                    var visible=books.slice(page*size,(page+1)*size);
+                    var start=books.length?page*size+1:0;
+                    var end=Math.min(books.length,(page+1)*size);
+                    if(!books.length){
+                        return h('div',{className:'ls-empty'},
+                            h('i',{className:'fas fa-book-open'}),
+                            this.state.nav==='series'||this.state.nav==='genres'
+                                ?'No hay libros en esta categoría. Completa las fichas para organizar tu biblioteca.'
+                                :(this.state.query?'No se encontraron novelas.':'No se encontraron libros en este estante.')
+                        );
+                    }
+                    var shelfContent=this.state.mode==='covers'
+                        ?this.renderCovers(visible)
+                        :(this.state.mode==='list'?this.renderList(visible):this.renderSpines(visible));
+                    var leftControls=h('div',{className:'ls-page-actions'},
+                        h('button',{className:'ls-page-button',title:'Personalizar estantería',onClick:()=>this.setState({settingsOpen:true})},h('i',{className:'fas fa-bars'})),
+                        h('button',{className:'ls-page-button',title:'Primera página',onClick:()=>this.setState({page:0}),disabled:page===0},h('i',{className:'fas fa-angle-double-left'})),
+                        h('button',{className:'ls-page-button',title:'Anterior',onClick:()=>this.pageMove(-1),disabled:page===0},h('i',{className:'fas fa-angle-left'}))
+                    );
+                    var pageLabel=h('button',{className:'ls-page-label',title:'Cambiar entre portadas, lista y lomos',onClick:()=>this.setMode(this.state.mode==='covers'?'list':(this.state.mode==='list'?'spines':'covers')),onContextMenu:(e)=>{e.preventDefault();this.setMode(this.state.mode==='covers'?'list':(this.state.mode==='list'?'spines':'covers'));}},start+'-'+end+' de '+books.length);
+                    var rightControls=h('div',{className:'ls-page-actions'},
+                        h('button',{className:'ls-page-button',title:'Siguiente',onClick:()=>this.pageMove(1),disabled:page>=pages-1},h('i',{className:'fas fa-angle-right'})),
+                        h('button',{className:'ls-page-button',title:'Última página',onClick:()=>this.setState({page:pages-1}),disabled:page>=pages-1},h('i',{className:'fas fa-angle-double-right'})),
+                        h('button',{className:'ls-page-button',title:'Cambiar visualización',onClick:()=>this.setMode(this.state.mode==='spines'?'covers':(this.state.mode==='covers'?'list':'spines'))},h('i',{className:'fas fa-th-large'}))
+                    );
+                    var pagination=h('div',{className:'ls-pagination'},leftControls,pageLabel,rightControls);
+                    return h(React.Fragment,null,shelfContent,pagination);
+                }
+                renderSettings(){
+                    if(!this.state.settingsOpen)return null;
+                    var self=this;
+                    var wallpaperCard=h('div',{className:'ls-setting-card'},
+                        h('h4',null,h('i',{className:'fas fa-image'}),' Fondo de la biblioteca'),
+                        h('p',null,'Sube una imagen PNG, JPG, WebP o GIF para usarla como papel tapiz. Se guarda en este dispositivo.'),
+                        h('input',{type:'file',accept:'image/png,image/jpeg,image/webp,image/gif',onChange:(e)=>this.handleWallpaper(e)}),
+                        h('label',{className:'ls-help'},'Ajuste de imagen'),
+                        h('select',{value:this.state.wallpaperFit,onChange:(e)=>this.changeWallpaperFit(e.target.value)},
+                            h('option',{value:'cover'},'Cubrir toda la pantalla'),
+                            h('option',{value:'contain'},'Ajustar completa'),
+                            h('option',{value:'repeat'},'Repetir patrón')),
+                        h('button',{className:'ls-setting-button',onClick:()=>this.clearWallpaper()},'Restaurar fondo botánico')
+                    );
+                    var stickerCard=h('div',{className:'ls-setting-card'},
+                        h('h4',null,h('i',{className:'fas fa-leaf'}),' PNG y stickers'),
+                        h('p',null,'Sube adornos transparentes PNG, WebP o JPG. Puedes arrastrarlos por la estantería mientras este panel está abierto.'),
+                        h('input',{type:'file',multiple:true,accept:'image/png,image/webp,image/jpeg',onChange:(e)=>this.handleStickers(e)}),
+                        h('label',{className:'ls-help'},'Tamaño de stickers'),
+                        h('input',{type:'range',min:36,max:220,value:this.state.stickerWidth,onChange:(e)=>this.setState({stickerWidth:Number(e.target.value)})}),
+                        h('button',{className:'ls-setting-button',onClick:function(){var ids=self.state.stickers.map(function(s){return s.id;});self.setState({stickers:[]});ids.forEach(function(id){ShelfStore.remove('sticker:'+id);});}},'Quitar todos los stickers'),
+                        h('button',{className:'ls-setting-button',onClick:function(){self.setState({settingsOpen:false,placementMode:true});}},'Colocar stickers en la estantería'),
+                        h('div',{className:'ls-sticker-list'},this.state.stickers.map(function(s){return h('img',{key:s.id,src:s.data,className:'ls-sticker-thumb',alt:'Sticker cargado'});}))
+                    );
+                    var viewCard=h('div',{className:'ls-setting-card'},
+                        h('h4',null,h('i',{className:'fas fa-book'}),' Estante'),
+                        h('p',null,'Elige cómo se muestran los libros en esta sección.'),
+                        h('div',{className:'ls-tools-right'},[['covers','Portadas'],['list','Lista'],['spines','Lomos']].map(function(m){return h('button',{key:m[0],className:'ls-setting-button',onClick:()=>self.setMode(m[0])},m[1]);}))
+                    );
+                    var storageCard=h('div',{className:'ls-setting-card'},
+                        h('h4',null,h('i',{className:'fas fa-database'}),' Almacenamiento'),
+                        h('p',null,'Fondos, cubiertas, metadatos y stickers se guardan en IndexedDB local. No se envían a Google Apps Script.'),
+                        h('span',{className:'ls-help'},'Los libros y el progreso siguen usando el almacenamiento y la sincronización de Lumin.'),
+                        !IS_DEMO?h('button',{className:'ls-setting-button',onClick:function(){if(typeof logout==='function')logout();}},'Cerrar sesión'):null
+                    );
+                    var header=h('div',{className:'ls-modal-head'},
+                        h('h3',null,'Personalizar estantería'),
+                        h('button',{className:'ls-modal-close',onClick:()=>this.setState({settingsOpen:false})},'×')
+                    );
+                    var grid=h('div',{className:'ls-settings-grid'},wallpaperCard,stickerCard,viewCard,storageCard);
+                    return h('div',{className:'ls-settings-overlay',onClick:()=>this.setState({settingsOpen:false})},
+                        h('div',{className:'ls-settings-panel',onClick:(e)=>e.stopPropagation()},
+                            header,grid,
+                            h('p',{className:'ls-help'},'Consejo: los PNG con fondo transparente son ideales para adornos. Toca un sticker y arrástralo sobre la balda para colocarlo.')
+                        )
+                    );
+                }
+                renderEdit(){if(!this.state.editOpen)return null;var d=this.state.editDraft;var self=this;function field(label,key,wide){return h('label',{className:wide?'wide':''},label,h('input',{value:d[key]||'',onChange:(e)=>self.updateDraft(key,e.target.value)}));}return h('div',{className:'ls-edit-overlay',onClick:()=>this.setState({editOpen:false})},h('div',{className:'ls-edit-panel',onClick:(e)=>e.stopPropagation()},h('div',{className:'ls-modal-head'},h('h3',null,'Ficha del libro'),h('button',{className:'ls-modal-close',onClick:()=>this.setState({editOpen:false})},'×')),h('div',{className:'ls-edit-fields'},field('Título','title'),field('Autor','author'),field('Serie','series'),field('Género','genre'),h('label',{className:'wide'},'Descripción / sinopsis',h('textarea',{rows:4,value:d.description||'',onChange:(e)=>this.updateDraft('description',e.target.value)}))),h('div',{className:'ls-feature-actions',style:{marginTop:'15px'}},h('button',{className:'ls-feature-button primary',onClick:()=>this.saveEdit()},'Guardar ficha'),h('button',{className:'ls-feature-button',onClick:()=>this.setState({editOpen:false})},'Cancelar'))));}
+                renderDemoReader(){if(!IS_DEMO||!this.state.demoReader)return null;var b=this.state.demoReader,p=this.parts(b),page=this.state.demoPage;var paragraph='The evening was calm, and the lamps had begun to glow in the windows along the quiet street. The old house stood apart from the others, its windows dark and its garden silvered by the moon. A curious silence seemed to hang over the place, as though the next page of the story were waiting to be turned.';return h('div',{className:'ls-reader-demo-overlay'},h('div',{className:'ls-demo-reader'},h('header',{className:'ls-demo-reader-head'},h('button',{onClick:()=>this.setState({demoReader:null})},h('i',{className:'fas fa-arrow-left'}),' Biblioteca'),h('strong',null,p.title),h('button',{onClick:()=>alert('Marcador de muestra guardado')},h('i',{className:'fas fa-bookmark'}))),h('article',{className:'ls-demo-paper'},h('div',{style:{textAlign:'center',fontFamily:'Georgia,serif',fontSize:12,letterSpacing:'.16em',marginBottom:30}},'LUMIN · LECTOR DE DEMOSTRACIÓN'),h('h2',{style:{fontFamily:'Georgia,serif',textAlign:'center',fontWeight:400}},p.title),h('p',{style:{textAlign:'center',fontStyle:'italic'}},p.author),h('hr',{style:{margin:'30px auto',width:'25%'}}),h('h3',{style:{fontSize:17,fontWeight:400}},'Chapter '+page),h('p',null,paragraph),h('p',null,paragraph),h('p',null,paragraph)),h('footer',{className:'ls-demo-reader-foot'},h('button',{onClick:()=>this.setState({demoPage:Math.max(1,page-1)})},'‹ Anterior'),h('strong',null,'Página '+page+' / 24'),h('button',{onClick:()=>{this.setState({demoPage:Math.min(24,page+1)});b.demoProgress=Math.min(24,page+1);b.demoTotal=24;}},'Siguiente ›'))));}
+                render(){
+                    var visible=this.visibleBooks(),selected=this.getSelectedBook(),online=navigator.onLine;
+                    var hasCustomWallpaper=!!this.state.wallpaper;
+                    var wall=hasCustomWallpaper?('url("'+this.state.wallpaper+'")'):defaultWallpaper();
+                    var bgSize=!hasCustomWallpaper?'420px 420px':(this.state.wallpaperFit==='repeat'?'auto':(this.state.wallpaperFit==='contain'?'contain':'cover'));
+                    var bgRepeat=!hasCustomWallpaper||this.state.wallpaperFit==='repeat'?'repeat':'no-repeat';
+                    return h('div',{className:'lumin-biblio',style:{backgroundImage:wall,backgroundSize:bgSize,backgroundRepeat:bgRepeat,backgroundPosition:'center',backgroundAttachment:'local'}},
+                        h('div',{className:'ls-topline'},h('div',{className:'ls-topline-left'},h('span',{className:'ls-brand'},h('span',{className:'ls-brand-mark'},h('i',{className:'fas fa-book-open'})),'LUMIN BOOKSHELF'),h('span',null,this.state.clock.toLocaleDateString([], {weekday:'short',day:'2-digit',month:'short'}))),h('div',{className:'ls-topline-right'},h('span',{className:'ls-status'},h('span',{className:'ls-status-dot'+(!online?' offline':'')}),online?'Online':'Offline'),!IS_DEMO?h('button',{className:'ls-top-action',onClick:()=>{if(typeof loadLibrary==='function')loadLibrary(false);}},h('i',{className:'fas fa-sync-alt'})):null,h('button',{className:'ls-top-action',onClick:()=>this.setState({settingsOpen:true}),title:'Personalizar'},h('i',{className:'fas fa-sliders-h'}),h('span',null,'Estantería')),!IS_DEMO?h('button',{className:'ls-top-action',onClick:()=>{if(typeof logout==='function')logout();}},h('i',{className:'fas fa-sign-out-alt'})):null)),
+                        this.renderFeature(selected),this.renderNav(),this.renderToolbar(),this.renderCategories(),this.state.placementMode?h('div',{className:'ls-placement-hint'},h('span',null,'Modo de colocación: arrastra los stickers sobre las baldas.'),h('button',{onClick:()=>this.setState({placementMode:false})},'Listo')):null,h('main',{className:'ls-shelf-content'},this.renderShelf()),this.renderSettings(),this.renderEdit(),this.renderDemoReader()
+                    );
+                }
+            }
+
+            // El visor clásico permanece inline en el body del documento (las funciones
+            // originales del index viejo lo manipulan directamente, sin depender de React).
+
+            var libraryRoot=document.getElementById('lumin-library-react-root');
+            if(libraryRoot&&window.React&&window.ReactDOM){
+                var shelfRoot=ReactDOM.createRoot(libraryRoot);
+                shelfRoot.render(h(LuminShelfApp));
+                // Marca la sección para activar el CSS de la estantería React; si React
+                // no carga, el listado clásico del diseño viejo sigue funcionando.
+                var libSection=document.getElementById('library-section');
+                if(libSection)libSection.classList.add('lumin-react-shelf');
+                if(IS_DEMO){try{switchView('library-section');}catch(e){}}
+                if(!IS_DEMO){
+                    // Replace only the old catalogue renderer; keep authentication,
+                    // Google Apps Script, IndexedDB books and the original openBook.
+                    window.renderCarousel=renderCarousel=function(){if(window.LuminShelfApp)window.LuminShelfApp.refresh(allBooks);};
+                    window.renderLibrary=renderLibrary=function(books){if(window.LuminShelfApp)window.LuminShelfApp.refresh(Array.isArray(books)?books:allBooks);};
+                    window.filterBooksDebounced=filterBooksDebounced=function(){};
+                    window.filterBooks=filterBooks=function(){};
+                    window.clearSearch=clearSearch=function(){if(window.LuminShelfApp)window.LuminShelfApp.setState({query:'',page:0});};
+                    window.navigateCarousel=navigateCarousel=function(dir){if(window.LuminShelfApp)window.LuminShelfApp.pageMove(dir);};
+                    // Refresh progress after returning from the reader without changing its logic.
+                    var originalGoBackToLibrary=goBackToLibrary;
+                    window.goBackToLibrary=goBackToLibrary=function(){originalGoBackToLibrary();setTimeout(function(){if(window.LuminShelfApp)window.LuminShelfApp.refresh(allBooks);},80);};
+                }
+            }
+        })();
 
     </script>
     
