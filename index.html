@@ -4890,7 +4890,7 @@
 .ls-feature-button { border:1px solid #111a11; border-radius:5px; background:rgba(255,255,255,.56); color:#111811; padding:8px 12px; display:inline-flex; gap:7px; align-items:center; font-size:11px; font-weight:800; text-transform:uppercase; }
 .ls-feature-button.primary { background:#111711; color:white; }
 .ls-feature-button:hover { transform:translateY(-1px); box-shadow:0 3px 8px rgba(0,0,0,.18); }
-.ls-main-nav { width:100%; max-width:1500px; margin:0 auto 12px; min-height:46px; display:grid; grid-template-columns:70px repeat(4,minmax(90px,1fr)) 70px; border:1px solid #101710; background:#fff; box-shadow:0 2px 3px rgba(0,0,0,.08); }
+.ls-main-nav { width:100%; max-width:1500px; margin:0 auto 12px; min-height:46px; display:grid; grid-template-columns:70px repeat(2,minmax(90px,1fr)) 70px; border:1px solid #101710; background:#fff; box-shadow:0 2px 3px rgba(0,0,0,.08); }
 .ls-nav-button { background:#fff; color:#101610; border:0; border-right:1px solid #121a12; display:flex; align-items:center; justify-content:center; gap:8px; font-size:clamp(11px,1.6vw,16px); font-weight:900; text-transform:uppercase; letter-spacing:.01em; min-width:0; padding:8px 10px; }
 .ls-nav-button:last-child { border-right:0; }
 .ls-nav-button.active { background:#070907; color:#fff; }
@@ -4956,7 +4956,7 @@
 .ls-shelf-ornament { position:absolute; z-index:3; right:clamp(8px,2.8vw,44px); bottom:calc(var(--ls-board-top,63px) - 4px); font-size:clamp(30px,4.4vw,56px); line-height:1.05; white-space:nowrap; filter:drop-shadow(2px 4px 4px rgba(0,0,0,.28)); pointer-events:none; user-select:none; -webkit-user-select:none; }
 .ls-shelf-ornament.second { font-size:clamp(32px,4.8vw,60px); }
 .ls-sticker-layer { position:absolute; z-index:80; width:100%; height:100%; inset:0; pointer-events:none; }
-.ls-sticker { position:absolute; pointer-events:auto; cursor:grab; touch-action:none; max-width:30%; max-height:60%; object-fit:contain; filter:drop-shadow(3px 5px 4px rgba(0,0,0,.23)); user-select:none; -webkit-user-drag:none; }
+.ls-sticker { position:absolute; pointer-events:auto; cursor:grab; touch-action:none; max-width:30%; max-height:60%; object-fit:contain; filter:drop-shadow(3px 5px 4px rgba(0,0,0,.23)); user-select:none; -webkit-user-select:none; -webkit-user-drag:none; -webkit-touch-callout:none; }
 .ls-sticker.editable { outline:1px dashed #263926; }
 .ls-sticker.editable:active { cursor:grabbing; }
 .ls-sticker.dragging { cursor:grabbing; outline:2px solid #263926; transform:scale(1.07); z-index:5; filter:drop-shadow(5px 8px 7px rgba(0,0,0,.3)); }
@@ -5038,7 +5038,7 @@
   .ls-progress-row { font-size:9px; gap:5px; }
   .ls-progress-track { height:10px; }
   .ls-feature-actions { display:none; }
-  .ls-main-nav { grid-template-columns:38px repeat(4,minmax(0,1fr)) 38px; min-height:39px; margin-bottom:6px; }
+  .ls-main-nav { grid-template-columns:38px repeat(2,minmax(0,1fr)) 38px; min-height:39px; margin-bottom:6px; }
   .ls-nav-button { padding:5px 3px; font-size:9px; gap:3px; }
   .ls-nav-icon { font-size:15px; }
   .ls-nav-button .ls-count { display:none; }
@@ -5127,6 +5127,29 @@
   .ls-books-on-board .ls-book-subcaption { max-width:62px; }
 }
 
+/* === Bóveda offline: limpieza de novelas guardadas en el dispositivo === */
+.ls-offline-summary { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-size:11px; font-weight:800; color:#1d2619; background:rgba(255,255,255,.6); border:1px solid #bdc5b7; padding:8px 10px; margin-bottom:9px; }
+.ls-offline-summary strong { color:#172017; }
+.ls-offline-quota { flex:1 1 100%; font-weight:600; color:#53604e; font-size:10px; }
+.ls-offline-list { max-height:190px; overflow-y:auto; border:1px solid #bdc5b7; background:rgba(255,255,255,.55); margin-bottom:9px; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+.ls-offline-item { display:flex; align-items:center; gap:9px; padding:7px 9px; border-bottom:1px solid rgba(40,55,40,.16); }
+.ls-offline-item:last-child { border-bottom:0; }
+.ls-offline-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.ls-offline-title { font-size:11px; font-weight:800; color:#1a2118; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ls-offline-size { font-size:9px; color:#53604e; }
+.ls-offline-delete { width:32px; height:32px; flex:0 0 auto; display:grid; place-items:center; border:1px solid rgba(150,50,45,.55); background:rgba(255,235,232,.85); color:#a03a32; }
+.ls-offline-delete:hover { background:#a03a32; color:#fff; }
+.ls-offline-empty { font-size:11px; color:#53604e; padding:12px 10px; border:1px dashed #bdc5b7; text-align:center; }
+.ls-offline-clear { background:#a03a32; border-color:#7c2c26; width:100%; display:inline-flex; justify-content:center; align-items:center; gap:7px; }
+.ls-offline-clear:hover { filter:brightness(1.1); }
+/* === Refuerzos responsivos (móviles, tablets, safe areas) === */
+@media (max-width:600px) {
+  .lumin-biblio { padding-top:calc(8px + env(safe-area-inset-top,0px)); }
+  .ls-settings-panel,.ls-edit-panel { padding:14px 12px; max-height:calc(var(--lumin-app-height,100vh) - 20px); }
+  .ls-offline-list { max-height:150px; }
+  .ls-offline-item { padding:8px 9px; }
+  .ls-offline-delete { width:36px; height:36px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .lumin-biblio *, .lumin-biblio *:before, .lumin-biblio *:after { transition:none !important; animation:none !important; scroll-behavior:auto !important; }
 }
@@ -11227,9 +11250,7 @@
             var IS_DEMO = window.LUMIN_REACT_DEMO === true;
             var NAV = [
                 { id: 'home', label: 'Home', icon: 'fa-book-open' },
-                { id: 'recent', label: 'Recent', icon: 'fa-clock' },
-                { id: 'series', label: 'Series', icon: 'fa-layer-group' },
-                { id: 'genres', label: 'Géneros', icon: 'fa-tags' }
+                { id: 'recent', label: 'Recent', icon: 'fa-clock' }
             ];
             var PALETTES = [
                 ['#584637','#191e19'],['#173b39','#111a1b'],['#4d3929','#241911'],['#213952','#101922'],
@@ -11335,7 +11356,7 @@
                     super(props);
                     var initial=IS_DEMO?demoBooks():((typeof allBooks!=='undefined'&&Array.isArray(allBooks))?allBooks.slice():[]);
                     var savedMode='spines';try{savedMode=localStorage.getItem('lumin_shelf_mode_'+namespace())||'spines';}catch(e){}
-                    this.state={books:initial,nav:'home',quick:'all',mode:['covers','list','spines'].indexOf(savedMode)>=0?savedMode:'spines',sort:'recent',query:'',searchOpen:false,page:0,selectedId:initial.length?initial[0].id:null,metadata:{},coverImages:{},wallpaper:null,wallpaperFit:'cover',stickers:[],settingsOpen:false,placementMode:false,editOpen:false,editDraft:{},categoryFilter:'all',demoReader:null,demoPage:1,stickerWidth:88,dragId:null,clock:new Date()};
+                    this.state={books:initial,nav:'home',quick:'all',mode:['covers','list','spines'].indexOf(savedMode)>=0?savedMode:'spines',sort:'recent',query:'',searchOpen:false,page:0,selectedId:initial.length?initial[0].id:null,metadata:{},coverImages:{},wallpaper:null,wallpaperFit:'cover',stickers:[],settingsOpen:false,placementMode:false,editOpen:false,editDraft:{},offlineBooks:[],offlineQuota:null,demoReader:null,demoPage:1,stickerWidth:88,dragId:null,clock:new Date()};
                     this.stageRef=React.createRef(); this.biblioRef=React.createRef(); this.dragging=null;
                     this.onSearchChange=this.onSearchChange.bind(this);
                 }
@@ -11345,9 +11366,10 @@
                     this.clockTimer=setInterval(()=>this.setState({clock:new Date()}),30000);
                     if(this.getSelectedBook())this.loadPdfCover(this.getSelectedBook());
                 }
-                componentWillUnmount(){clearInterval(this.clockTimer);if(window.LuminShelfApp===this)delete window.LuminShelfApp;}
+                componentWillUnmount(){clearInterval(this.clockTimer);this.endStickerDragListeners();if(this._stickerRaf){cancelAnimationFrame(this._stickerRaf);this._stickerRaf=null;}if(window.LuminShelfApp===this)delete window.LuminShelfApp;}
                 componentDidUpdate(prevProps,prevState){
                     if(prevState.selectedId!==this.state.selectedId||prevState.books!==this.state.books){var b=this.getSelectedBook();if(b)this.loadPdfCover(b);}
+                    if(!prevState.settingsOpen&&this.state.settingsOpen)this.loadOfflineCache();
                 }
                 loadPersonalization(){
                     var self=this;
@@ -11372,8 +11394,6 @@
                 visibleBooks(state){
                     var st=state||this.state,books=st.books.slice(),self=this;
                     if(st.nav==='recent')books.sort(function(a,b){return getLastOpened(b)-getLastOpened(a)||Number(b.date||0)-Number(a.date||0);});
-                    if(st.nav==='series'&&st.categoryFilter!=='all')books=books.filter(function(b){return self.parts(b).series===st.categoryFilter;});
-                    if(st.nav==='genres'&&st.categoryFilter!=='all')books=books.filter(function(b){return self.parts(b).genre===st.categoryFilter;});
                     if(st.quick==='reading')books=books.filter(function(b){return progressFor(b).status==='reading';});
                     if(st.quick==='unread')books=books.filter(function(b){return progressFor(b).status==='unread';});
                     if(st.quick==='finished')books=books.filter(function(b){return progressFor(b).status==='finished';});
@@ -11385,15 +11405,13 @@
                     return books;
                 }
                 getSelectedBook(){var v=this.visibleBooks();return v.find((b)=>String(b.id)===String(this.state.selectedId))||v[0]||null;}
-                counts(){var books=this.state.books;return {home:books.length,recent:books.filter((b)=>getLastOpened(b)>0).length,series:books.filter((b)=>this.parts(b).series).length,genres:books.filter((b)=>this.parts(b).genre).length};}
-                selectNav(nav){var next=Object.assign({},this.state,{nav:nav,categoryFilter:'all',page:0,quick:'all'});var v=this.visibleBooks(next);this.setState({nav:nav,categoryFilter:'all',page:0,quick:'all',selectedId:v[0]?v[0].id:null});}
+                counts(){var books=this.state.books;return {home:books.length,recent:books.filter((b)=>getLastOpened(b)>0).length};}
+                selectNav(nav){var next=Object.assign({},this.state,{nav:nav,page:0,quick:'all'});var v=this.visibleBooks(next);this.setState({nav:nav,page:0,quick:'all',selectedId:v[0]?v[0].id:null});}
                 setMode(mode){this.setState({mode:mode,page:0});try{localStorage.setItem('lumin_shelf_mode_'+namespace(),mode);}catch(e){}}
                 selectBook(book){if(book)this.setState({selectedId:book.id});}
                 onSearchChange(e){var q=e.target.value;var next=Object.assign({},this.state,{query:q,page:0});var v=this.visibleBooks(next);this.setState({query:q,page:0,selectedId:v[0]?v[0].id:null});}
                 toggleSearch(){var open=!this.state.searchOpen;this.setState({searchOpen:open,query:'',page:0},()=>{var v=this.visibleBooks();this.setState({selectedId:v[0]?v[0].id:null});if(open){var el=document.getElementById('ls-search-input');if(el)el.focus();}});}
                 selectQuick(q){var next=Object.assign({},this.state,{quick:q,page:0});var v=this.visibleBooks(next);this.setState({quick:q,page:0,selectedId:v[0]?v[0].id:null});}
-                categoryNames(kind){var self=this;var vals=this.state.books.map(function(b){return self.parts(b)[kind];}).filter(Boolean);return Array.from(new Set(vals)).sort(function(a,b){return a.localeCompare(b,'es');});}
-                setCategory(value){var next=Object.assign({},this.state,{categoryFilter:value,page:0});var v=this.visibleBooks(next);this.setState({categoryFilter:value,page:0,selectedId:v[0]?v[0].id:null});}
                 pageMove(dir){var books=this.visibleBooks(),size=this.pageSize(),pages=Math.max(1,Math.ceil(books.length/size)),p=Math.max(0,Math.min(pages-1,this.state.page+dir));var first=books[p*size];this.setState({page:p,selectedId:first?first.id:this.state.selectedId});}
                 pageSize(){return this.state.mode==='covers'?9:(this.state.mode==='list'?10:9);}
                 openBook(book){if(!book)return;try{localStorage.setItem('lumin_last_opened_'+namespace()+'_'+book.id,String(Date.now()));}catch(e){}this.setState({selectedId:book.id});if(IS_DEMO){this.setState({demoReader:book,demoPage:1});return;}var id=book.fileId||book.id;if(typeof window.openBook==='function')window.openBook(id,book.name);}
@@ -11413,9 +11431,151 @@
                 removeSticker(id){var next=this.state.stickers.filter(function(s){return s.id!==id;});this.setState({stickers:next});ShelfStore.remove('sticker:'+id);}
                 clearWallpaper(){this.setState({wallpaper:null});ShelfStore.remove('wallpaper');}
                 changeWallpaperFit(fit){this.setState({wallpaperFit:fit});if(this.state.wallpaper)ShelfStore.put('wallpaper',{data:this.state.wallpaper,fit:fit});}
-                stickerDown(e,sticker){e.preventDefault();e.stopPropagation();this.dragging={id:sticker.id,startX:e.clientX,startY:e.clientY,x:sticker.x,y:sticker.y};this.setState({dragId:sticker.id});try{e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}}
-                stickerMove(e,sticker){if(!this.dragging||this.dragging.id!==sticker.id||!this.biblioRef.current)return;var r=this.biblioRef.current.getBoundingClientRect(),dx=(e.clientX-this.dragging.startX)/r.width*100,dy=(e.clientY-this.dragging.startY)/r.height*100;var sw=Math.min(Number(sticker.width)||this.state.stickerWidth||88,r.width*0.30);var xMax=Math.max(0,Math.min(98,(r.width-sw-4)/r.width*100)),yMax=Math.max(0,Math.min(98,(r.height-sw*1.15-4)/r.height*100));var x=Math.max(0,Math.min(xMax,this.dragging.x+dx)),y=Math.max(0,Math.min(yMax,this.dragging.y+dy));this.setState(function(s){return {stickers:s.stickers.map(function(v){return v.id===sticker.id?Object.assign({},v,{x:x,y:y}):v;})};});}
-                stickerUp(e,sticker){if(!this.dragging||this.dragging.id!==sticker.id)return;this.dragging=null;this.setState({dragId:null});var changed=this.state.stickers.find(function(v){return v.id===sticker.id;});if(changed)ShelfStore.put('sticker:'+sticker.id,changed);}
+                /* === BÓVEDA OFFLINE: limpieza de novelas guardadas en el dispositivo === */
+                loadOfflineCache(){
+                    var self=this;
+                    if(typeof LuminOfflineDB==='undefined'){this.setState({offlineBooks:[]});return;}
+                    LuminOfflineDB.getAllBooksMeta().then(function(books){
+                        self.setState({offlineBooks:books||[]});
+                        if(typeof renderOfflineCacheStats==='function')renderOfflineCacheStats();
+                    }).catch(function(){self.setState({offlineBooks:[]});});
+                    try{
+                        if(navigator.storage&&navigator.storage.estimate){
+                            navigator.storage.estimate().then(function(est){self.setState({offlineQuota:est});}).catch(function(){});
+                        }
+                    }catch(e){}
+                }
+                removeOfflineBook(id){
+                    if(!confirm('¿Eliminar esta novela de la bóveda offline?'))return;
+                    var self=this;
+                    LuminOfflineDB.deleteBook(id).then(function(){
+                        self.loadOfflineCache();
+                        if(typeof showBookmarkNotification==='function')showBookmarkNotification('Novela eliminada de la bóveda');
+                    }).catch(function(){});
+                }
+                removeAllOffline(){
+                    if(!confirm('¿Eliminar TODAS las novelas guardadas offline? Esta acción no se puede deshacer.'))return;
+                    var self=this;
+                    LuminOfflineDB.clearAll().then(function(){
+                        self.loadOfflineCache();
+                        if(typeof showBookmarkNotification==='function')showBookmarkNotification('Bóveda offline limpiada');
+                    }).catch(function(){});
+                }
+                /* === ARRASTRE UNIVERSAL DE STICKERS (Android / iOS / PC / Linux) ===
+                   Los listeners de movimiento y soltado se registran en window durante
+                   el arrastre: no se depende de que el <img> siga recibiendo eventos
+                   (setPointerCapture falla o se cancela en varios WebViews). Incluye
+                   fallback touch/mouse para navegadores sin PointerEvent, gesture no
+                   pasivo con preventDefault (bloquea scroll/selección) y persistencia
+                   de la posición final al soltar. */
+                stickerEventCoords(ev){
+                    if(ev&&ev.clientX!==undefined&&ev.clientY!==undefined)return {x:ev.clientX,y:ev.clientY};
+                    if(ev&&ev.touches&&ev.touches[0])return {x:ev.touches[0].clientX,y:ev.touches[0].clientY};
+                    if(ev&&ev.changedTouches&&ev.changedTouches[0])return {x:ev.changedTouches[0].clientX,y:ev.changedTouches[0].clientY};
+                    return null;
+                }
+                stickerEventMatchesPointer(ev,pid){
+                    if(pid===null||pid===undefined)return true;
+                    if(ev.pointerId!==undefined&&ev.pointerId!==null)return ev.pointerId===pid;
+                    if(ev.changedTouches&&ev.changedTouches.length){for(var i=0;i<ev.changedTouches.length;i++){if(ev.changedTouches[i].identifier===pid)return true;}return false;}
+                    return true;
+                }
+                stickerDown(e,sticker){
+                    if(this.dragging)return;
+                    if(e.type==='mousedown'&&typeof e.button==='number'&&e.button!==0)return;
+                    var c=this.stickerEventCoords(e);
+                    if(!c)return;
+                    e.preventDefault();e.stopPropagation();
+                    var pid=(e.pointerId!==undefined&&e.pointerId!==null)?e.pointerId:(e.changedTouches&&e.changedTouches[0]?e.changedTouches[0].identifier:null);
+                    this.dragging={id:sticker.id,startX:c.x,startY:c.y,x:sticker.x,y:sticker.y,pointerId:pid};
+                    try{if(e.currentTarget&&e.currentTarget.setPointerCapture&&e.pointerId!==undefined&&e.pointerId!==null)e.currentTarget.setPointerCapture(e.pointerId);}catch(err){}
+                    this.setState({dragId:sticker.id});
+                    this.beginStickerDragListeners();
+                }
+                beginStickerDragListeners(){
+                    var self=this;
+                    this.endStickerDragListeners();
+                    var move=function(ev){self.onStickerDragMove(ev);};
+                    var up=function(ev){self.onStickerDragEnd(ev);};
+                    this._dragListeners={move:move,up:up};
+                    if(window.PointerEvent){
+                        window.addEventListener('pointermove',move,{passive:false,capture:true});
+                        window.addEventListener('pointerup',up,{passive:false,capture:true});
+                        window.addEventListener('pointercancel',up,{passive:false,capture:true});
+                        window.addEventListener('blur',up);
+                    }else{
+                        window.addEventListener('touchmove',move,{passive:false});
+                        window.addEventListener('touchend',up);
+                        window.addEventListener('touchcancel',up);
+                        window.addEventListener('mousemove',move);
+                        window.addEventListener('mouseup',up);
+                    }
+                }
+                endStickerDragListeners(){
+                    var L=this._dragListeners;
+                    if(!L)return;
+                    if(window.PointerEvent){
+                        window.removeEventListener('pointermove',L.move,{capture:true});
+                        window.removeEventListener('pointerup',L.up,{capture:true});
+                        window.removeEventListener('pointercancel',L.up,{capture:true});
+                        window.removeEventListener('blur',L.up);
+                    }else{
+                        window.removeEventListener('touchmove',L.move);
+                        window.removeEventListener('touchend',L.up);
+                        window.removeEventListener('touchcancel',L.up);
+                        window.removeEventListener('mousemove',L.move);
+                        window.removeEventListener('mouseup',L.up);
+                    }
+                    this._dragListeners=null;
+                }
+                applyStickerPosition(cx,cy){
+                    var d=this.dragging;
+                    if(!d||!this.biblioRef.current)return false;
+                    var r=this.biblioRef.current.getBoundingClientRect();
+                    if(!r.width||!r.height)return false;
+                    var s=null;
+                    this.state.stickers.forEach(function(v){if(v.id===d.id)s=v;});
+                    if(!s)return false;
+                    var dx=(cx-d.startX)/r.width*100,dy=(cy-d.startY)/r.height*100;
+                    var sw=Math.min(Number(s.width)||this.state.stickerWidth||88,r.width*0.30);
+                    var xMax=Math.max(0,Math.min(98,(r.width-sw-4)/r.width*100)),yMax=Math.max(0,Math.min(98,(r.height-sw*1.15-4)/r.height*100));
+                    var x=Math.max(0,Math.min(xMax,d.x+dx)),y=Math.max(0,Math.min(yMax,d.y+dy));
+                    this.setState(function(st){return {stickers:st.stickers.map(function(v){return v.id===d.id?Object.assign({},v,{x:x,y:y}):v;})};});
+                    return true;
+                }
+                onStickerDragMove(ev){
+                    if(!this.dragging)return;
+                    if(!this.stickerEventMatchesPointer(ev,this.dragging.pointerId))return;
+                    var c=this.stickerEventCoords(ev);
+                    if(!c)return;
+                    if(ev.cancelable)ev.preventDefault();
+                    var self=this;
+                    this._stickerTarget={x:c.x,y:c.y};
+                    if(this._stickerRaf)return;
+                    this._stickerRaf=requestAnimationFrame(function(){
+                        self._stickerRaf=null;
+                        var t=self._stickerTarget;
+                        self._stickerTarget=null;
+                        if(t)self.applyStickerPosition(t.x,t.y);
+                    });
+                }
+                onStickerDragEnd(){
+                    if(!this.dragging)return;
+                    var id=this.dragging.id;
+                    if(this._stickerRaf){cancelAnimationFrame(this._stickerRaf);this._stickerRaf=null;}
+                    var t=this._stickerTarget;
+                    this._stickerTarget=null;
+                    if(t)this.applyStickerPosition(t.x,t.y);
+                    this.dragging=null;
+                    this.endStickerDragListeners();
+                    this.setState({dragId:null});
+                    var self=this;
+                    setTimeout(function(){
+                        var changed=null;
+                        self.state.stickers.forEach(function(v){if(v.id===id)changed=v;});
+                        if(changed)ShelfStore.put('sticker:'+id,changed);
+                    },40);
+                }
                 renderCover(book,extra){var image=this.state.coverImages[String(book.id)]||null;var prog=progressFor(book),meta=this.meta(book);return h('div',{className:'ls-book-front '+(extra||'')},h(CoverArt,{book:book,image:image}),book.isOffline?h('span',{className:'ls-cover-badge',title:'Disponible sin conexión'},h('i',{className:'fas fa-check'})):null,meta.favorite?h('span',{className:'ls-cover-heart'},h('i',{className:'fas fa-heart'})):null,prog.percent>0&&prog.percent<100?h('span',{className:'ls-cover-badge',style:{left:'auto',right:'4px',top:'auto',bottom:'4px',fontSize:'8px',width:'auto',padding:'0 4px'}},prog.percent+'%'):null);}
                 toggleFavorite(book){var m=Object.assign({},this.meta(book),{favorite:!this.meta(book).favorite});this.persistMeta(book.id,m);}
                 renderFeature(book){
@@ -11436,7 +11596,6 @@
                 }
                 renderNav(){var counts=this.counts();return h('nav',{className:'ls-main-nav','aria-label':'Navegación de biblioteca'},h('button',{className:'ls-nav-button active',title:'Biblioteca',onClick:()=>this.selectNav('home')},h('i',{className:'fas fa-book-open ls-nav-icon'})),NAV.map((t)=>h('button',{key:t.id,className:'ls-nav-button'+(this.state.nav===t.id?' active':''),onClick:()=>this.selectNav(t.id),'aria-pressed':this.state.nav===t.id},t.label,h('span',{className:'ls-count'},counts[t.id]||0))),h('button',{className:'ls-nav-button',title:'Buscar',onClick:()=>this.toggleSearch()},h('i',{className:'fas fa-search ls-nav-icon'})));}
                 renderToolbar(){var qs=[['all','Todos'],['reading','Leyendo'],['unread','Por leer'],['finished','Terminados'],['offline','Offline']];return h('div',{className:'ls-toolbar'+(this.state.searchOpen?' search-open':'')},h('div',{className:'ls-quick-filters'},qs.map((q)=>h('button',{key:q[0],className:'ls-filter'+(this.state.quick===q[0]?' active':''),onClick:()=>this.selectQuick(q[0])},q[1]))),h('div',{className:'ls-tools-right'},this.state.searchOpen?h('div',{className:'ls-search-wrap'},h('input',{id:'ls-search-input',type:'search',value:this.state.query,onChange:this.onSearchChange,placeholder:'Buscar novela…'}),h('button',{className:'ls-top-action',onClick:()=>this.setState({query:''})},h('i',{className:'fas fa-times'}))):null,h('select',{className:'ls-sort',value:this.state.sort,onChange:(e)=>this.setState({sort:e.target.value,page:0})},h('option',{value:'recent'},'Recientes'),h('option',{value:'az'},'Título A–Z'),h('option',{value:'progress'},'Progreso')),h('div',{className:'ls-mode-switch','aria-label':'Modo de estantería'},[['covers','fa-th-large','Portadas'],['list','fa-list','Lista'],['spines','fa-book','Lomos']].map((m)=>h('button',{key:m[0],className:this.state.mode===m[0]?'active':'',title:m[2],onClick:()=>this.setMode(m[0])},h('i',{className:'fas '+m[1]}))))));}
-                renderCategories(){if(this.state.nav!=='series'&&this.state.nav!=='genres')return null;var key=this.state.nav==='series'?'series':'genre',names=this.categoryNames(key);return h('div',{className:'ls-category-row'},h('button',{className:'ls-category-chip'+(this.state.categoryFilter==='all'?' active':''),onClick:()=>this.setCategory('all')},'Todos'),names.map((n)=>h('button',{key:n,className:'ls-category-chip'+(this.state.categoryFilter===n?' active':''),onClick:()=>this.setCategory(n)},n)),!names.length?h('span',{className:'ls-help'},'Todavía no hay '+(key==='series'?'series':'géneros')+' asignados. Selecciona un libro y usa «Editar ficha».'):null);}
                 renderFrontBook(book,index){var selected=String(this.state.selectedId)===String(book.id);return h('button',{key:book.id,className:'ls-book-button'+(selected?' selected':''),onClick:()=>this.selectBook(book),onDoubleClick:()=>this.openBook(book),title:this.parts(book).title, 'aria-label':'Seleccionar '+this.parts(book).title},this.renderCover(book),h('span',{className:'ls-book-caption'},this.parts(book).title),h('span',{className:'ls-book-subcaption'},this.parts(book).author));}
                 renderSpineBook(book,index,rowIndex){var selected=String(this.state.selectedId)===String(book.id),parts=this.parts(book),p=progressFor(book),ix=hashText(book.name)%PALETTES.length;
                     var full=(rowIndex===0&&index<3)||(rowIndex>0&&index<2)||(p.percent>0&&index===3);
@@ -11444,7 +11603,7 @@
                     var height=152+(hashText(book.name)%58),pageHint=Number(p.total||0),sizeHint=Number(book.size||0),width=pageHint?Math.max(25,Math.min(43,Math.round(20+Math.sqrt(pageHint)*1.25))):Math.max(26,Math.min(42,Math.round(28+Math.log2(Math.max(1,sizeHint/100000))*2))),bg=PALETTES[ix];
                     return h('button',{key:book.id,className:'ls-book-button'+(selected?' selected':''),onClick:()=>this.selectBook(book),onDoubleClick:()=>this.openBook(book),title:parts.title,'aria-label':'Seleccionar '+parts.title},h('span',{className:'ls-book-spine',style:{'--spine-height':height+'px',height:height+'px',width:width+'px',background:'linear-gradient(90deg,'+bg[0]+','+bg[1]+' 30%,'+bg[0]+' 72%,rgba(0,0,0,.45))'}},h('span',{className:'ls-spine-title'},parts.title),h('span',{className:'ls-spine-author'},parts.author)),h('span',{className:'ls-visually-hidden'},parts.title));
                 }
-                renderStickers(){var self=this;return h('div',{className:'ls-sticker-layer'},this.state.stickers.map(function(s){return h('img',{key:s.id,src:s.data,alt:'Sticker de estantería',draggable:false,className:'ls-sticker'+(self.state.placementMode?' editable':'')+(self.state.dragId===s.id?' dragging':''),style:{left:s.x+'%',top:s.y+'%',width:'min('+((s.width||self.state.stickerWidth))+'px, 26vw)'},onPointerDown:(e)=>self.stickerDown(e,s),onPointerMove:(e)=>self.stickerMove(e,s),onPointerUp:(e)=>self.stickerUp(e,s),onPointerCancel:(e)=>self.stickerUp(e,s),onLostPointerCapture:(e)=>self.stickerUp(e,s)});}));}
+                renderStickers(){var self=this;return h('div',{className:'ls-sticker-layer'},this.state.stickers.map(function(s){return h('img',{key:s.id,src:s.data,alt:'Sticker de estantería',draggable:false,className:'ls-sticker'+(self.state.placementMode?' editable':'')+(self.state.dragId===s.id?' dragging':''),style:{left:s.x+'%',top:s.y+'%',width:'min('+((s.width||self.state.stickerWidth))+'px, 26vw)'},onPointerDown:(e)=>self.stickerDown(e,s),onTouchStart:(e)=>self.stickerDown(e,s),onMouseDown:(e)=>self.stickerDown(e,s),onDragStart:(e)=>e.preventDefault(),onContextMenu:(e)=>e.preventDefault()});}));}
                 renderSpines(books){var rows=[books.slice(0,4),books.slice(4)];rows=rows.filter(function(r){return r.length;});var self=this;return h('div',{className:'ls-shelf-stage',ref:this.stageRef},rows.map(function(row,ri){return h('div',{key:'shelf-'+ri,className:'ls-wood-shelf'},h('div',{className:'ls-wood-board'}),h('div',{className:'ls-books-on-board'},row.map(function(b,i){return self.renderSpineBook(b,i,ri);})),h('div',{className:'ls-shelf-ornament'+(ri?' second':'')},ri?'🏺🍂':'🧺🍎🍁'));}));}
                 renderCovers(books){var self=this;return h('div',{className:'ls-cover-grid'},books.map(function(b){var sel=String(self.state.selectedId)===String(b.id);return h('button',{key:b.id,className:'ls-cover-item'+(sel?' selected':''),onClick:()=>self.selectBook(b),onDoubleClick:()=>self.openBook(b)},self.renderCover(b),h('span',{className:'ls-book-caption'},self.parts(b).title),h('span',{className:'ls-book-subcaption'},self.parts(b).author));}));}
                 renderList(books){var self=this;return h('div',{className:'ls-list'},books.map(function(b){var p=progressFor(b),sel=String(self.state.selectedId)===String(b.id);return h('div',{key:b.id,className:'ls-list-item'+(sel?' selected':''),onClick:()=>self.selectBook(b),onDoubleClick:()=>self.openBook(b)},h('div',{className:'ls-list-thumb'},h(CoverArt,{book:b,image:self.state.coverImages[String(b.id)]||null})),h('div',{className:'ls-list-copy'},h('span',{className:'ls-list-title'},self.parts(b).title),h('span',{className:'ls-list-author'},self.parts(b).author),h('div',{className:'ls-list-progress'},h('span',{style:{width:p.percent+'%'}}))),h('div',{className:'ls-list-side'},p.total?p.percent+'%':(b.isOffline?'Offline':'PDF'),h('button',{className:'ls-list-open',onClick:(e)=>{e.stopPropagation();self.openBook(b);}},h('i',{className:'fas fa-play'}))));}));}
@@ -11459,9 +11618,7 @@
                     if(!books.length){
                         return h('div',{className:'ls-empty'},
                             h('i',{className:'fas fa-book-open'}),
-                            this.state.nav==='series'||this.state.nav==='genres'
-                                ?'No hay libros en esta categoría. Completa las fichas para organizar tu biblioteca.'
-                                :(this.state.query?'No se encontraron novelas.':'No se encontraron libros en este estante.')
+                            this.state.query?'No se encontraron novelas.':'No se encontraron libros en este estante.'
                         );
                     }
                     var shelfContent=this.state.mode==='covers'
@@ -11510,10 +11667,27 @@
                         h('p',null,'Elige cómo se muestran los libros en esta sección.'),
                         h('div',{className:'ls-tools-right'},[['covers','Portadas'],['list','Lista'],['spines','Lomos']].map(function(m){return h('button',{key:m[0],className:'ls-setting-button',onClick:()=>self.setMode(m[0])},m[1]);}))
                     );
+                    var totalBytes=0;var offlineBooks=this.state.offlineBooks||[];
+                    offlineBooks.forEach(function(b){totalBytes+=(Number(b.size)||0);});
+                    var quota=this.state.offlineQuota;
                     var storageCard=h('div',{className:'ls-setting-card'},
-                        h('h4',null,h('i',{className:'fas fa-database'}),' Almacenamiento'),
-                        h('p',null,'Fondos, cubiertas, metadatos y stickers se guardan en IndexedDB local. No se envían a Google Apps Script.'),
-                        h('span',{className:'ls-help'},'Los libros y el progreso siguen usando el almacenamiento y la sincronización de Lumin.'),
+                        h('h4',null,h('i',{className:'fas fa-cloud-download-alt'}),' Bóveda offline'),
+                        h('p',null,'Novelas guardadas en este dispositivo para leer sin conexión. Elimina las que ya no uses para liberar espacio de almacenamiento.'),
+                        h('div',{className:'ls-offline-summary'},
+                            h('span',null,'Contenido: ',h('strong',null,String(offlineBooks.length))),
+                            h('span',null,'Uso: ',h('strong',null,(totalBytes/(1024*1024)).toFixed(2)+' MB')),
+                            quota&&quota.usage?h('span',{className:'ls-offline-quota'},'Almacenamiento usado en el dispositivo: '+(quota.usage/(1024*1024)).toFixed(1)+' MB'+(quota.quota?' de '+Math.round(quota.quota/(1024*1024))+' MB disponibles':'')):null
+                        ),
+                        offlineBooks.length?h('div',{className:'ls-offline-list'},offlineBooks.map(function(b){
+                            return h('div',{key:b.id,className:'ls-offline-item'},
+                                h('div',{className:'ls-offline-info'},
+                                    h('span',{className:'ls-offline-title'},b.title||b.id),
+                                    h('span',{className:'ls-offline-size'},((Number(b.size)||0)/(1024*1024)).toFixed(1)+' MB · '+(b.savedAt?new Date(b.savedAt).toLocaleDateString():''))),
+                                h('button',{className:'ls-offline-delete',title:'Eliminar del dispositivo','aria-label':'Eliminar '+(b.title||b.id),onClick:function(){self.removeOfflineBook(b.id);}},h('i',{className:'fas fa-trash-alt'}))
+                            );
+                        })):h('div',{className:'ls-offline-empty'},'No hay novelas guardadas offline todavía.'),
+                        offlineBooks.length?h('button',{className:'ls-setting-button ls-offline-clear',onClick:function(){self.removeAllOffline();}},h('i',{className:'fas fa-trash-alt'}),' Eliminar todas las novelas offline'):null,
+                        h('span',{className:'ls-help'},'Los fondos, cubiertas, metadatos y stickers se guardan en IndexedDB local y no se envían a Google Apps Script. Los libros y el progreso siguen usando la sincronización de Lumin.'),
                         !IS_DEMO?h('button',{className:'ls-setting-button',onClick:function(){if(typeof logout==='function')logout();}},'Cerrar sesión'):null
                     );
                     var header=h('div',{className:'ls-modal-head'},
@@ -11538,7 +11712,7 @@
                     var bgRepeat=!hasCustomWallpaper||this.state.wallpaperFit==='repeat'?'repeat':'no-repeat';
                     return h('div',{className:'lumin-biblio',ref:this.biblioRef,style:{backgroundImage:wall,backgroundSize:bgSize,backgroundRepeat:bgRepeat,backgroundPosition:'center',backgroundAttachment:'local'}},
                         h('div',{className:'ls-topline'},h('div',{className:'ls-topline-left'},h('span',{className:'ls-brand'},h('span',{className:'ls-brand-mark'},h('i',{className:'fas fa-book-open'})),'LUMIN BOOKSHELF'),h('span',null,this.state.clock.toLocaleDateString([], {weekday:'short',day:'2-digit',month:'short'}))),h('div',{className:'ls-topline-right'},h('span',{className:'ls-status'},h('span',{className:'ls-status-dot'+(!online?' offline':'')}),online?'Online':'Offline'),!IS_DEMO?h('button',{className:'ls-top-action',onClick:()=>{if(typeof loadLibrary==='function')loadLibrary(false);}},h('i',{className:'fas fa-sync-alt'})):null,h('button',{className:'ls-top-action',onClick:()=>this.setState({settingsOpen:true}),title:'Personalizar'},h('i',{className:'fas fa-sliders-h'}),h('span',null,'Estantería')),!IS_DEMO?h('button',{className:'ls-top-action',onClick:()=>{if(typeof logout==='function')logout();}},h('i',{className:'fas fa-sign-out-alt'})):null)),
-                        this.renderFeature(selected),this.renderNav(),this.renderToolbar(),this.renderCategories(),this.renderStickers(),this.state.placementMode?h('div',{className:'ls-placement-hint'},h('span',null,'Modo de colocación: arrastra los stickers a cualquier parte de la estantería.'),h('button',{onClick:()=>this.setState({placementMode:false})},'Listo')):null,h('main',{className:'ls-shelf-content'},this.renderShelf()),this.renderSettings(),this.renderEdit(),this.renderDemoReader()
+                        this.renderFeature(selected),this.renderNav(),this.renderToolbar(),this.renderStickers(),this.state.placementMode?h('div',{className:'ls-placement-hint'},h('span',null,'Modo de colocación: arrastra los stickers a cualquier parte de la estantería.'),h('button',{onClick:()=>this.setState({placementMode:false})},'Listo')):null,h('main',{className:'ls-shelf-content'},this.renderShelf()),this.renderSettings(),this.renderEdit(),this.renderDemoReader()
                     );
                 }
             }
