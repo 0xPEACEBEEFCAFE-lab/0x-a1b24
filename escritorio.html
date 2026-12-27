@@ -1,0 +1,2876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- ============================================================
+       EL ESCRITORIO DEL ESCRITOR — Escena 3D interactiva multiplataforma
+       ------------------------------------------------------------
+       README (resumen):
+       · Vista cenital sobre la mesa. Arrastra en la escena para girar la
+         vista; el encuadre se adapta al formato de pantalla.
+       · Escritura: toca "Escribir" (móvil) o usa el panel (PC). La pluma
+         acompaña cada carácter sobre el papel.
+       · Imágenes: "Añadir imagen" las coloca en el papel (comprimidas en
+         cliente). Arrástralas para moverlas; tócalas para seleccionarlas.
+         Cambia su tamaño con el deslizador "Tamaño", los botones − / +
+         o pellizcando con dos dedos (móvil). "Quitar imagen" las elimina.
+       · Manuscritos: botón "Archivo" lista tus reseñas guardadas. "Abrir"
+         desenrolla el papel con animación; "Eliminar" lo borra.
+       · Hojas: botón "Otra hoja" añade una hoja nueva (se desenrolla con
+         animación). Navega con ◀ ▶ entre hojas.
+       · Tipos de letra: selector de fuentes manuscritas (Google Fonts con
+         fallback del sistema).
+       · Zoom del manuscrito: rueda/trackpad (PC) y teclas + / −, pellizco a
+         dos dedos (móvil y tablet cuando no hay imagen seleccionada),
+         deslizador "Zoom del manuscrito" y botones − / + del panel.
+       · "◀ Biblioteca" (barra superior) vuelve al índice de Biblioteca Lumin
+         desde el que se abrió; el botón de pluma de la biblioteca abre aquí.
+       · "Terminar reseña" enrolla el papel (animación) y guarda todo en el
+         archivo; el botón pasa a "Desenrollar" para volver a editarlo.
+       · Almacenamiento: IndexedDB (stores "estado" y "archivo") con
+         respaldo a localStorage y manejo de cuota agotada ("Exportar" a .json).
+       · Calidad adaptativa alta/media/baja con bajada automática si FPS < 24.
+       · Compatible: Chrome, Firefox, Edge, Safari (PC), iOS Safari y Android
+         Chrome. Pointer Events, visualViewport, dvh/svh, safe-area-insets,
+         vibrate/deviceorientation con guardas. Recuperación webglcontextlost.
+       · Si algo falla al arrancar, la pantalla de error muestra el motivo real.
+       ============================================================ -->
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Reseñas — El Escritorio · Biblioteca Lumin</title>
+  <meta name="description" content="Reseñas de novelas con pluma y papel en 3D; todo se guarda en tu propio dispositivo (PC, Linux, Android, iOS).">
+  <meta name="theme-color" content="#0d0906">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- Tipografías manuscritas + display + cuerpo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,500;0,600;1,400&family=Dancing+Script:wght@400..700&family=EB+Garamond:wght@400;500&family=Gloria+Hallelujah&family=Homemade+Apple&family=Indie+Flower&display=swap" rel="stylesheet">
+
+  <!-- ============================================================
+       2. ESTILOS — mobile-first, seguros para notch y teclado virtual
+       ============================================================ -->
+  <style>
+    :root{
+      --fondo:        #0d0906;
+      --superficie:   rgba(22, 15, 9, 0.94);
+      --superficie-2: rgba(14, 10, 6, 0.97);
+      --borde:        #3b2712;
+      --pergamino:    #e9d7ac;
+      --acento:       #e8a44c;
+      --acento-2:     #c9873a;
+      --texto:        #f0e2c4;
+      --texto-tenue:  #a68b62;
+      --alto-vv:      100dvh;
+      --panel-alto:   54vh;
+    }
+
+    *, *::before, *::after{ box-sizing: border-box; }
+
+    html, body{
+      margin: 0; padding: 0;
+      height: 100%;
+      background: var(--fondo);
+      overscroll-behavior: none;
+    }
+
+    body{
+      font-family: "EB Garamond", Georgia, "Times New Roman", serif;
+      color: var(--texto);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    #app{
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: var(--alto-vv);
+      overflow: hidden;
+    }
+
+    canvas#escena{
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* ---------- Barra superior ---------- */
+    #barra{
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px 18px;
+      background: linear-gradient(180deg, rgba(10, 7, 5, 0.82), rgba(10, 7, 5, 0));
+      pointer-events: none;
+    }
+
+    #barra .marca h1{
+      margin: 0;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(1.25rem, 1rem + 1.6vw, 2.15rem);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--pergamino);
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+    }
+
+    #barra .pista{
+      margin: 4px 0 0;
+      font-size: clamp(0.78rem, 0.72rem + 0.3vw, 0.98rem);
+      letter-spacing: 0.06em;
+      color: var(--texto-tenue);
+      font-style: italic;
+      max-width: 48ch;
+    }
+
+    .indicadores{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .chip{
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--texto-tenue);
+      border: 1px solid var(--borde);
+      background: rgba(18, 12, 7, 0.72);
+      border-radius: 999px;
+      padding: 6px 12px;
+      white-space: nowrap;
+    }
+
+    .boton-mini{
+      min-height: 34px;
+      cursor: pointer;
+      color: var(--texto);
+      transition: color 0.25s ease, border-color 0.25s ease, letter-spacing 0.3s ease;
+    }
+    .boton-mini.activo{ color: var(--acento); border-color: var(--acento); }
+    .boton-mini:hover{ letter-spacing: 0.22em; }
+
+    #btn-biblioteca{
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    #btn-biblioteca:hover{ color: var(--acento); }
+    #barra .marca .pista{ margin-top: 2px; }
+
+    /* ---------- Panel de escritura ---------- */
+    #panel{
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      max-height: min(var(--panel-alto), 68vh);
+      display: flex;
+      flex-direction: column;
+      padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+      background:
+        linear-gradient(180deg,
+          rgba(13, 9, 6, 0)   0%,
+          rgba(13, 9, 6, 0.86) 10%,
+          var(--superficie-2) 30%);
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      z-index: 5;
+    }
+
+    #panel.colapsado{
+      transform: translateY(calc(100% - 78px - env(safe-area-inset-bottom)));
+    }
+
+    #mango{
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--texto);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 6px 10px;
+      min-height: 52px;
+      width: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .mango-linea{
+      flex: 1;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, var(--borde), transparent);
+    }
+
+    .mango-titulo{
+      font-family: "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      font-size: 0.74rem;
+      color: var(--texto-tenue);
+    }
+
+    .mango-flecha{
+      font-size: 0.7rem;
+      color: var(--acento);
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #panel.colapsado .mango-flecha{ transform: rotate(180deg); }
+
+    .panel-cuerpo{
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .etiqueta{
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--texto-tenue);
+    }
+
+    #texto{
+      width: 100%;
+      min-height: 84px;
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      background: rgba(233, 215, 172, 0.07);
+      color: var(--pergamino);
+      font-family: "Caveat", "Segoe Script", cursive;
+      font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+      line-height: 1.35;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+    #texto::placeholder{ color: rgba(166, 139, 98, 0.55); }
+    #texto:focus{
+      border-color: var(--acento-2);
+      background: rgba(233, 215, 172, 0.11);
+    }
+    #texto[readonly]{ opacity: 0.55; }
+
+    .selector{
+      width: 100%;
+      min-height: 48px;
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      background: rgba(58, 39, 18, 0.5);
+      color: var(--pergamino);
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 1rem;
+      letter-spacing: 0.06em;
+      padding: 10px 12px;
+      outline: none;
+      touch-action: manipulation;
+    }
+
+    /* Fila de control de tamaño de imagen */
+    .fila-tamano{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fila-tamano input[type="range"]{
+      flex: 1;
+      height: 40px;
+      accent-color: var(--acento);
+      touch-action: pan-y;
+    }
+
+    .fila-tamano input[type="range"][disabled]{
+      opacity: 0.42;
+    }
+
+    .acciones{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+      gap: 9px;
+    }
+
+    .boton{
+      appearance: none;
+      min-height: 48px;
+      min-width: 48px;
+      padding: 11px 14px;
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(58, 39, 18, 0.62), rgba(32, 21, 11, 0.72));
+      color: var(--texto);
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease,
+                  letter-spacing 0.35s ease, transform 0.12s ease;
+    }
+    .boton:hover, .boton:focus-visible{
+      letter-spacing: 0.18em;
+      border-color: var(--acento-2);
+      color: var(--pergamino);
+      outline: none;
+    }
+    .boton:active{ transform: translateY(1px) scale(0.985); }
+    .boton[disabled]{ opacity: 0.42; pointer-events: none; }
+
+    .boton.principal{
+      background: linear-gradient(180deg, var(--acento), var(--acento-2));
+      border-color: var(--acento-2);
+      color: #241405;
+      font-weight: 600;
+    }
+    .boton.principal:hover{
+      background: linear-gradient(180deg, #f2b362, var(--acento));
+      color: #1d1004;
+    }
+
+    .boton.mini{
+      min-height: 42px;
+      padding: 8px 12px;
+      font-size: 0.76rem;
+    }
+
+    .boton.peligro{ border-color: #6e2b1c; color: #e6a08a; }
+    .boton.peligro:hover{ border-color: #a04b32; color: #ffc9b5; }
+
+    .nota{
+      margin: 0;
+      font-size: 0.78rem;
+      font-style: italic;
+      letter-spacing: 0.05em;
+      color: var(--texto-tenue);
+    }
+
+    /* ---------- Avisos ---------- */
+    #aviso{
+      position: absolute;
+      left: 50%;
+      bottom: calc(104px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 14px);
+      max-width: min(92vw, 46ch);
+      padding: 12px 18px;
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      background: var(--superficie);
+      color: var(--pergamino);
+      font-size: 0.92rem;
+      letter-spacing: 0.03em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 30;
+    }
+    #aviso.visible{ opacity: 1; transform: translate(-50%, 0); }
+
+    /* ---------- Carga ---------- */
+    #carga{
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse at 50% 40%, #1c1109 0%, var(--fondo) 70%);
+      z-index: 40;
+      transition: opacity 0.7s ease;
+    }
+    #carga.oculto{ opacity: 0; pointer-events: none; }
+
+    .carga-texto{
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(1.1rem, 1rem + 1.4vw, 1.9rem);
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--acento);
+      animation: latido 2.2s ease-in-out infinite;
+    }
+    @keyframes latido{ 0%,100%{ opacity:.35 } 50%{ opacity:1 } }
+
+    /* ---------- Archivo de manuscritos ---------- */
+    #archivo-panel{
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(8, 5, 3, 0.72);
+    }
+    #archivo-panel[hidden]{ display: none; }
+
+    .archivo-caja{
+      width: min(94vw, 620px);
+      max-height: min(80vh, 660px);
+      display: flex;
+      flex-direction: column;
+      background: var(--superficie-2);
+      border: 1px solid var(--borde);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .archivo-caja header{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .archivo-caja h2{
+      margin: 0;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--acento);
+      font-size: 1.15rem;
+    }
+
+    #archivo-lista{
+      list-style: none;
+      margin: 0 0 12px;
+      padding: 2px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #archivo-lista li{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      background: rgba(233, 215, 172, 0.05);
+    }
+
+    #archivo-lista li.vacio{
+      justify-content: center;
+      color: var(--texto-tenue);
+      font-style: italic;
+    }
+
+    #archivo-lista .meta{
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+    #archivo-lista .meta strong{
+      color: var(--pergamino);
+      font-size: 1rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #archivo-lista .meta span{
+      color: var(--texto-tenue);
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+    }
+    #archivo-lista .acciones-item{ display: flex; gap: 8px; flex-shrink: 0; }
+
+    /* ---------- Fallback de errores ---------- */
+    #sin-webgl{
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background: var(--fondo);
+      text-align: center;
+    }
+    #sin-webgl[hidden]{ display: none; }
+    #sin-webgl h2{
+      font-family: "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.14em;
+      color: var(--acento);
+    }
+    #sin-webgl p{ max-width: 52ch; color: var(--texto-tenue); }
+    #sin-webgl pre{
+      max-width: min(88vw, 70ch);
+      margin: 14px auto 0;
+      padding: 12px 14px;
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      color: #d8b98a;
+      font-size: 0.78rem;
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* ---------- Layout por tamaño ---------- */
+    @media (min-width: 900px){
+      :root{ --panel-alto: 100vh; }
+
+      canvas#escena{
+        right: clamp(350px, 28vw, 450px);
+        width: auto;
+      }
+
+      #panel{
+        left: auto;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: clamp(350px, 28vw, 450px);
+        max-height: none;
+        padding: calc(22px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));
+        background: linear-gradient(180deg, var(--superficie), var(--superficie-2));
+        border-left: 1px solid var(--borde);
+        transform: none !important;
+      }
+
+      #mango{ display: none; }
+
+      #barra{
+        right: clamp(350px, 28vw, 450px);
+        padding-left: 26px;
+      }
+
+      #aviso{ bottom: calc(30px + env(safe-area-inset-bottom)); }
+      .acciones{ grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 380px){
+      .acciones{ grid-template-columns: 1fr 1fr; }
+      .boton{ font-size: 0.78rem; padding: 10px 10px; letter-spacing: 0.06em; }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      *{ animation-duration: 0.01ms !important; transition-duration: 0.12s !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ============================================================
+       1. INTERFAZ
+       ============================================================ -->
+  <div id="app">
+    <canvas id="escena"></canvas>
+
+    <header id="barra">
+      <div class="marca">
+        <p id="pista" class="pista">Escribe para que la pluma escriba en el papel</p>
+      </div>
+      <div class="indicadores">
+        <a id="btn-biblioteca" class="chip boton-mini" href="index.html" title="Volver a la biblioteca">◀ Biblioteca</a>
+        <span id="hoja" class="chip">Hoja 1/1</span>
+        <span id="calidad" class="chip">Calidad alta</span>
+        <button id="btn-giro" class="chip boton-mini" type="button">Giro</button>
+      </div>
+    </header>
+
+    <section id="panel" aria-label="Panel de escritura">
+      <button id="mango" type="button" aria-label="Mostrar u ocultar el panel de escritura">
+        <span class="mango-linea"></span>
+        <span class="mango-titulo">Tu reseña</span>
+        <span class="mango-flecha">&#9650;</span>
+      </button>
+
+      <div class="panel-cuerpo">
+        <label for="texto" class="etiqueta">Manuscrito</label>
+        <textarea id="texto" placeholder="Escribe aquí tu reseña…" spellcheck="true" enterkeyhint="enter"></textarea>
+
+        <label for="fuente" class="etiqueta">Tipo de letra</label>
+        <select id="fuente" class="selector">
+          <option value="Caveat">Manuscrita — Caveat</option>
+          <option value="Dancing Script">Elegante — Dancing Script</option>
+          <option value="Homemade Apple">Tinta fina — Homemade Apple</option>
+          <option value="Gloria Hallelujah">Cuaderno — Gloria Hallelujah</option>
+          <option value="Indie Flower">Redonda — Indie Flower</option>
+        </select>
+
+        <!-- Tamaño de la imagen seleccionada sobre el papel -->
+        <label for="tamano-imagen" class="etiqueta">Tamaño de imagen</label>
+        <div class="fila-tamano">
+          <button id="btn-tam-menos" class="boton mini" type="button" disabled aria-label="Reducir tamaño">−</button>
+          <input id="tamano-imagen" type="range" min="150" max="900" step="10" value="520"
+                 disabled aria-label="Tamaño de la imagen seleccionada">
+          <button id="btn-tam-mas" class="boton mini" type="button" disabled aria-label="Aumentar tamaño">+</button>
+        </div>
+
+        <!-- Zoom del manuscrito: la cámara se acerca al papel en cualquier dispositivo -->
+        <label for="zoom-vista" class="etiqueta">Zoom del manuscrito</label>
+        <div class="fila-tamano">
+          <button id="btn-zoom-lejos" class="boton mini" type="button" aria-label="Alejar la vista">−</button>
+          <input id="zoom-vista" type="range" min="0" max="100" step="1" value="40"
+                 aria-label="Zoom del manuscrito">
+          <button id="btn-zoom-cerca" class="boton mini" type="button" aria-label="Acercar la vista">+</button>
+        </div>
+
+        <div class="acciones">
+          <button id="btn-escribir" class="boton" type="button">Escribir</button>
+          <button id="btn-imagen" class="boton" type="button">Añadir imagen</button>
+          <button id="btn-quitar-imagen" class="boton" type="button" disabled>Quitar imagen</button>
+          <button id="btn-otra-hoja" class="boton" type="button">Otra hoja</button>
+          <button id="btn-hoja-ant" class="boton" type="button">◀ Hoja</button>
+          <button id="btn-hoja-sig" class="boton" type="button">Hoja ▶</button>
+          <button id="btn-terminar" class="boton principal" type="button">Terminar reseña</button>
+          <button id="btn-nueva" class="boton" type="button">Nueva reseña</button>
+          <button id="btn-archivo" class="boton" type="button">Archivo</button>
+          <button id="btn-exportar" class="boton" type="button">Exportar</button>
+          <button id="btn-calidad" class="boton" type="button">Calidad: auto</button>
+        </div>
+
+        <input id="input-imagen" type="file" accept="image/*" multiple hidden>
+        <p class="nota">Toca una imagen para seleccionarla; arrástrala para moverla y usa − / + o el pellizco para redimensionarla.</p>
+      </div>
+    </section>
+
+    <!-- Archivo de manuscritos -->
+    <div id="archivo-panel" hidden>
+      <div class="archivo-caja">
+        <header>
+          <h2>Archivo de manuscritos</h2>
+          <button id="btn-cerrar-archivo" class="boton mini" type="button">Cerrar</button>
+        </header>
+        <ul id="archivo-lista"></ul>
+        <p class="nota">"Abrir" desenrolla el papel para leerlo o seguir escribiendo; "Terminar reseña" lo vuelve a enrollar.</p>
+      </div>
+    </div>
+
+    <div id="aviso" role="status" aria-live="polite"></div>
+    <div id="carga"><div class="carga-texto">Preparando el escritorio…</div></div>
+
+    <div id="sin-webgl" hidden>
+      <div>
+        <h2 id="sin-webgl-titulo">Este navegador no soporta WebGL</h2>
+        <p id="sin-webgl-texto">La escena 3D necesita WebGL. Prueba con una versión reciente de Chrome,
+           Firefox, Edge o Safari, y comprueba que la aceleración por hardware esté activada en los
+           ajustes del navegador.</p>
+        <pre id="sin-webgl-detalle"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mapa de módulos: Three.js desde CDN (sin paso de compilación) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+
+  <!-- ============================================================
+       3+4. APLICACIÓN — ES Modules + Three.js
+       ============================================================ -->
+  <script type="module">
+    import * as THREE from 'three';
+
+    /* ------------------------------------------------------------
+       3. UTILIDADES Y REFERENCIAS DOM
+       ------------------------------------------------------------ */
+    const $ = (sel) => document.querySelector(sel);
+
+    const canvas        = $('#escena');
+    const app           = $('#app');
+    const textarea      = $('#texto');
+    const fuenteSelect  = $('#fuente');
+    const sliderTamano  = $('#tamano-imagen');
+    const btnTamMenos   = $('#btn-tam-menos');
+    const btnTamMas     = $('#btn-tam-mas');
+    const panel         = $('#panel');
+    const mango         = $('#mango');
+    const btnEscribir   = $('#btn-escribir');
+    const btnImagen     = $('#btn-imagen');
+    const inputImagen   = $('#input-imagen');
+    const btnQuitarImagen = $('#btn-quitar-imagen');
+    const btnOtraHoja   = $('#btn-otra-hoja');
+    const btnHojaAnt    = $('#btn-hoja-ant');
+    const btnHojaSig    = $('#btn-hoja-sig');
+    const btnTerminar   = $('#btn-terminar');
+    const btnNueva      = $('#btn-nueva');
+    const btnArchivo    = $('#btn-archivo');
+    const btnExportar   = $('#btn-exportar');
+    const btnCalidad    = $('#btn-calidad');
+    const btnGiro       = $('#btn-giro');
+    const sliderZoom    = $('#zoom-vista');
+    const btnZoomLejos  = $('#btn-zoom-lejos');
+    const btnZoomCerca  = $('#btn-zoom-cerca');
+    const btnBiblioteca = $('#btn-biblioteca');
+    const etiquetaHoja  = $('#hoja');
+    const etiquetaCal   = $('#calidad');
+    const pista         = $('#pista');
+    const aviso         = $('#aviso');
+    const pantallaCarga = $('#carga');
+    const archivoPanel  = $('#archivo-panel');
+    const archivoLista  = $('#archivo-lista');
+    const btnCerrarArchivo = $('#btn-cerrar-archivo');
+    const sinWebGL      = $('#sin-webgl');
+    const sinWebGLTitulo  = $('#sin-webgl-titulo');
+    const sinWebGLTexto   = $('#sin-webgl-texto');
+    const sinWebGLDetalle = $('#sin-webgl-detalle');
+
+    /**
+     * Estado del manuscrito actual: varias hojas, cada una con su texto e
+     * imágenes. Las imágenes se colocan libremente sobre el papel
+     * (x, y en píxeles de la textura, ancho de dibujo y ángulo).
+     */
+    const estado = {
+      id: 'borrador-' + Date.now(),
+      titulo: '',
+      paginas: [{ texto: '', imagenes: [] }],
+      paginaActual: 0,
+      fuente: 'Caveat',
+      enrollado: false,
+      fecha: null
+    };
+
+    let imagenSeleccionada = -1;   // índice de la imagen tocada sobre el papel
+    let avisoLlenadoMostrado = false;
+
+    // Límites del tamaño de dibujo de una imagen (px sobre la textura)
+    const TAM_MIN = 150;
+    const TAM_MAX = 900;
+    const TAM_BASE = 520;
+
+    const mezclar = (a, b, t) => a + (b - a) * t;
+    const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    /** Escapa HTML para no inyectar texto del usuario en el archivo */
+    function escapeHTML(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    let avisoTemporizador = null;
+    function mostrarAviso(texto, duracion = 4200) {
+      aviso.textContent = texto;
+      aviso.classList.add('visible');
+      clearTimeout(avisoTemporizador);
+      avisoTemporizador = setTimeout(() => aviso.classList.remove('visible'), duracion);
+    }
+
+    function mostrarPantallaError(titulo, texto, detalle = '') {
+      pantallaCarga.classList.add('oculto');
+      sinWebGLTitulo.textContent = titulo;
+      sinWebGLTexto.textContent = texto;
+      sinWebGLDetalle.textContent = detalle;
+      sinWebGLDetalle.style.display = detalle ? 'block' : 'none';
+      sinWebGL.hidden = false;
+    }
+
+    /* ------------------------------------------------------------
+       4. DETECCIÓN DE DISPOSITIVO Y CALIDAD ADAPTATIVA
+       ------------------------------------------------------------ */
+    function detectDevice() {
+      const ua = navigator.userAgent || '';
+      const esIOS = /iP(hone|ad|od)/.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const esAndroid = /Android/i.test(ua);
+      const esTactil = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      const ancho = window.innerWidth || document.documentElement.clientWidth || 768;
+      const esMovil = esIOS || esAndroid || ancho < 768;
+      const nucleos = navigator.hardwareConcurrency || 4;
+      const memoria = navigator.deviceMemory || 4;
+      const altaGama = !esMovil && nucleos >= 8 && memoria >= 8;
+      const bajaGama = nucleos <= 2 || memoria <= 1 || (esMovil && ancho < 380);
+      return { esIOS, esAndroid, esTactil, esMovil, esEscritorio: !esMovil, nucleos, memoria, altaGama, bajaGama };
+    }
+
+    const dispositivo = detectDevice();
+    let nivelCalidad = dispositivo.altaGama ? 2 : (dispositivo.bajaGama ? 0 : 1);
+    let calidadAutomatica = true;
+
+    /* ------------------------------------------------------------
+       5. ALMACENAMIENTO — IndexedDB (stores "estado" y "archivo")
+          con respaldo a localStorage
+       ------------------------------------------------------------ */
+    const NOMBRE_BD = 'escritorio-escritor';
+    const NOMBRE_STORE = 'estado';
+    const NOMBRE_STORE_ARCHIVO = 'archivo';
+    const CLAVE_ESTADO = 'actual';
+    const CLAVE_LS = 'escritorio-escritor/estado';
+    const CLAVE_ARCHIVO_LS = 'escritorio-escritor/archivo';
+
+    const Storage = {
+      db: null,
+      modo: 'idb',
+
+      async init() {
+        try {
+          this.db = await new Promise((resolver, rechazar) => {
+            const peticion = indexedDB.open(NOMBRE_BD, 2);
+            peticion.onupgradeneeded = () => {
+              const bd = peticion.result;
+              if (!bd.objectStoreNames.contains(NOMBRE_STORE)) bd.createObjectStore(NOMBRE_STORE);
+              if (!bd.objectStoreNames.contains(NOMBRE_STORE_ARCHIVO)) {
+                bd.createObjectStore(NOMBRE_STORE_ARCHIVO, { keyPath: 'id' });
+              }
+            };
+            peticion.onsuccess = () => resolver(peticion.result);
+            peticion.onerror = () => rechazar(peticion.error || new Error('IDB'));
+            setTimeout(() => rechazar(new Error('IDB timeout')), 2500);
+          });
+        } catch (e) {
+          this.modo = 'ls';
+          console.warn('IndexedDB no disponible, se usará localStorage:', e);
+        }
+      },
+
+      async guardar(datos) {
+        try {
+          if (this.modo === 'idb' && this.db) {
+            await new Promise((resolver, rechazar) => {
+              const tx = this.db.transaction(NOMBRE_STORE, 'readwrite');
+              const peticion = tx.objectStore(NOMBRE_STORE).put(datos, CLAVE_ESTADO);
+              peticion.onsuccess = () => resolver();
+              peticion.onerror = () => rechazar(peticion.error);
+              tx.onabort = () => rechazar(tx.error || new Error('tx abortada'));
+            });
+          } else {
+            localStorage.setItem(CLAVE_LS, JSON.stringify(datos));
+          }
+        } catch (e) {
+          const esCuota = e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || ''));
+          try {
+            const ligero = { ...datos, paginas: [{ texto: datos.paginas?.[0]?.texto || '', imagenes: [] }] };
+            if (this.modo === 'idb' && this.db) {
+              const tx = this.db.transaction(NOMBRE_STORE, 'readwrite');
+              tx.objectStore(NOMBRE_STORE).put(ligero, CLAVE_ESTADO);
+            } else {
+              localStorage.setItem(CLAVE_LS, JSON.stringify(ligero));
+            }
+          } catch (e2) { console.error('No se pudo guardar ni en modo ligero:', e2); }
+          mostrarAviso(
+            esCuota
+              ? 'Sin espacio de almacenamiento. Usa "Exportar" o elimina manuscritos del "Archivo".'
+              : 'No se pudo guardar la reseña. Te recomendamos "Exportar".',
+            8000
+          );
+        }
+      },
+
+      async cargar() {
+        try {
+          if (this.modo === 'idb' && this.db) {
+            const datos = await new Promise((resolver, rechazar) => {
+              const tx = this.db.transaction(NOMBRE_STORE, 'readonly');
+              const peticion = tx.objectStore(NOMBRE_STORE).get(CLAVE_ESTADO);
+              peticion.onsuccess = () => resolver(peticion.result || null);
+              peticion.onerror = () => rechazar(peticion.error);
+            });
+            if (datos) return datos;
+          }
+        } catch (e) { console.warn('Fallo al leer de IndexedDB:', e); }
+        try {
+          const bruto = localStorage.getItem(CLAVE_LS);
+          return bruto ? JSON.parse(bruto) : null;
+        } catch (e) { return null; }
+      },
+
+      async limpiar() {
+        try {
+          if (this.modo === 'idb' && this.db) {
+            const tx = this.db.transaction(NOMBRE_STORE, 'readwrite');
+            tx.objectStore(NOMBRE_STORE).delete(CLAVE_ESTADO);
+          }
+        } catch (e) { /* silencioso */ }
+        try { localStorage.removeItem(CLAVE_LS); } catch (e) { /* silencioso */ }
+      },
+
+      /* ---- Archivo de manuscritos (varias reseñas) ---- */
+      async guardarArchivo(entrada) {
+        try {
+          if (this.modo === 'idb' && this.db) {
+            await new Promise((resolver, rechazar) => {
+              const tx = this.db.transaction(NOMBRE_STORE_ARCHIVO, 'readwrite');
+              const peticion = tx.objectStore(NOMBRE_STORE_ARCHIVO).put(entrada);
+              peticion.onsuccess = () => resolver();
+              peticion.onerror = () => rechazar(peticion.error);
+              tx.onabort = () => rechazar(tx.error || new Error('tx abortada'));
+            });
+          } else {
+            const lista = this._leerListaLS();
+            const i = lista.findIndex((e) => e.id === entrada.id);
+            if (i >= 0) lista[i] = entrada; else lista.push(entrada);
+            localStorage.setItem(CLAVE_ARCHIVO_LS, JSON.stringify(lista));
+          }
+        } catch (e) {
+          const esCuota = e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || ''));
+          mostrarAviso(
+            esCuota ? 'No queda espacio para archivar. Elimina manuscritos antiguos o usa "Exportar".'
+                    : 'No se pudo guardar en el archivo.',
+            7000
+          );
+        }
+      },
+
+      async listarArchivo() {
+        try {
+          if (this.modo === 'idb' && this.db) {
+            return await new Promise((resolver, rechazar) => {
+              const tx = this.db.transaction(NOMBRE_STORE_ARCHIVO, 'readonly');
+              const peticion = tx.objectStore(NOMBRE_STORE_ARCHIVO).getAll();
+              peticion.onsuccess = () => resolver(peticion.result || []);
+              peticion.onerror = () => rechazar(peticion.error);
+            });
+          }
+        } catch (e) { console.warn('Archivo ilegible en IDB:', e); }
+        return this._leerListaLS();
+      },
+
+      async borrarArchivo(id) {
+        try {
+          if (this.modo === 'idb' && this.db) {
+            const tx = this.db.transaction(NOMBRE_STORE_ARCHIVO, 'readwrite');
+            tx.objectStore(NOMBRE_STORE_ARCHIVO).delete(id);
+          }
+        } catch (e) { /* silencioso */ }
+        try {
+          const lista = this._leerListaLS().filter((e) => e.id !== id);
+          localStorage.setItem(CLAVE_ARCHIVO_LS, JSON.stringify(lista));
+        } catch (e) { /* silencioso */ }
+      },
+
+      _leerListaLS() {
+        try { return JSON.parse(localStorage.getItem(CLAVE_ARCHIVO_LS) || '[]'); }
+        catch (e) { return []; }
+      }
+    };
+
+    /* ---- Serialización e hidratación del estado ---- */
+    function paginaActual() {
+      return estado.paginas[estado.paginaActual] || estado.paginas[0];
+    }
+
+    function tituloAutomatico() {
+      const t = (estado.paginas[0]?.texto || '').trim().replace(/\s+/g, ' ');
+      return t ? (t.slice(0, 42) + (t.length > 42 ? '…' : '')) : 'Manuscrito sin título';
+    }
+
+    /** Convierte el estado en datos planos aptos para IndexedDB/JSON */
+    function serializarEstado() {
+      return {
+        id: estado.id,
+        titulo: estado.titulo || tituloAutomatico(),
+        fuente: estado.fuente,
+        paginaActual: estado.paginaActual,
+        enrollado: estado.enrollado,
+        fecha: estado.fecha || Date.now(),
+        paginas: estado.paginas.map((p) => ({
+          texto: p.texto || '',
+          imagenes: (p.imagenes || []).map((img) => ({
+            dataURL: img.dataURL, x: img.x, y: img.y, ancho: img.ancho, ang: img.ang
+          }))
+        }))
+      };
+    }
+
+    /** Restaura el estado y decodifica las imágenes (incluye formato antiguo) */
+    function hidratarEstado(datos) {
+      estado.id = datos.id || 'borrador-' + Date.now();
+      estado.titulo = datos.titulo || '';
+      estado.fuente = datos.fuente || 'Caveat';
+      estado.enrollado = !!datos.enrollado;
+      estado.fecha = datos.fecha || Date.now();
+
+      const construirRegistro = (img, i) => ({
+        dataURL: typeof img === 'string' ? img : img.dataURL,
+        x: typeof img === 'string' ? ANCHO_TEXTURA * 0.5 + (i % 2 ? 130 : -70)
+                                  : (img.x ?? ANCHO_TEXTURA * 0.5),
+        y: typeof img === 'string' ? ALTO_TEXTURA * 0.55 + (i % 3) * 110
+                                  : (img.y ?? ALTO_TEXTURA * 0.55),
+        ancho: (typeof img === 'string' ? TAM_BASE : (img.ancho || TAM_BASE)),
+        ang: (typeof img === 'string' ? 0 : (img.ang || 0)),
+        img: null
+      });
+
+      if (Array.isArray(datos.paginas) && datos.paginas.length) {
+        estado.paginas = datos.paginas.map((p) => ({
+          texto: p.texto || '',
+          imagenes: (p.imagenes || []).map(construirRegistro)
+        }));
+        estado.paginaActual = limitar(datos.paginaActual || 0, 0, estado.paginas.length - 1);
+      } else {
+        // Migración desde el formato antiguo: { texto, imagenes: [dataURL] }
+        estado.paginas = [{
+          texto: datos.texto || '',
+          imagenes: (datos.imagenes || []).map(construirRegistro)
+        }];
+        estado.paginaActual = 0;
+      }
+
+      for (const p of estado.paginas) {
+        for (const registro of p.imagenes) {
+          const im = new Image();
+          im.onload = () => programarDibujo();
+          im.src = registro.dataURL;
+          registro.img = im;
+        }
+      }
+    }
+
+    let guardadoTemporizador = null;
+    function programarGuardado() {
+      clearTimeout(guardadoTemporizador);
+      guardadoTemporizador = setTimeout(() => guardarEstado(), 900);
+    }
+
+    async function guardarEstado() {
+      estado.fecha = Date.now();
+      await Storage.guardar(serializarEstado());
+    }
+
+    async function guardarEnArchivo() {
+      const datos = serializarEstado();
+      const tieneContenido = datos.paginas.some((p) => p.texto.trim() || p.imagenes.length);
+      if (!tieneContenido) return;
+      await Storage.guardarArchivo(datos);
+    }
+
+    /** Evita perder el borrador actual al abrir otro manuscrito o empezar uno nuevo */
+    async function guardarBorradorSiProcede() {
+      const hayContenido = estado.paginas.some((p) => (p.texto || '').trim() || p.imagenes.length);
+      if (hayContenido) await guardarEnArchivo();
+    }
+
+    async function limpiarEstado() {
+      await Storage.limpiar();
+    }
+
+    /* ------------------------------------------------------------
+       5b. VISUAL VIEWPORT — teclado virtual en iOS / Android
+       ------------------------------------------------------------ */
+    function setupVisualViewport() {
+      const vv = window.visualViewport;
+      const ajustar = () => {
+        const alto = vv ? vv.height : window.innerHeight;
+        const desplazamiento = vv ? vv.offsetTop : 0;
+        document.documentElement.style.setProperty('--alto-vv', `${alto}px`);
+        app.style.transform = desplazamiento ? `translateY(${desplazamiento}px)` : '';
+        redimensionar();
+      };
+      if (vv) {
+        vv.addEventListener('resize', ajustar);
+        vv.addEventListener('scroll', ajustar);
+      }
+      window.addEventListener('resize', ajustar);
+      window.addEventListener('orientationchange', () => setTimeout(ajustar, 260));
+      ajustar();
+    }
+
+    /* ------------------------------------------------------------
+       6. ESCENA 3D — renderizador, cámara cenital, luces y geometría
+       ------------------------------------------------------------ */
+    let renderizador, escena, camara, reloj;
+    let luzVela, llamaMateriales = [], polvo = null;
+    let papelGrupo, papelMalla, papelGeometria, texturaPapel, ctxPapel;
+    let pluma, posPlumaReposo = new THREE.Vector3();
+
+    const ANCHO_TEXTURA = 1024;
+    const ALTO_TEXTURA  = 1408;
+    const MARGEN        = 92;
+    const ANCHO_PAPEL   = 1.14;
+    const ALTO_PAPEL    = 1.57;
+
+    // Vista cenital sobre el papel
+    const PIVOTE_MESA = new THREE.Vector3(0, 1.0, -0.07);
+    const OFFSET_BASE = new THREE.Vector3(0, 1.62, 1.09);
+    const PITCH_BASE  = -0.975;
+
+    const camaraEstado = {
+      yaw: 0, pitch: PITCH_BASE,
+      yawObjetivo: 0, pitchObjetivo: PITCH_BASE,
+      parallaxX: 0, parallaxY: 0,
+      parallaxXObj: 0, parallaxYObj: 0,
+      zoom: 1, zoomObjetivo: 1
+    };
+
+    /* Zoom del manuscrito: 1 = encuadre normal; menor = más cerca del papel.
+       Compatibilidad total: rueda/trackpad y teclado (PC, Linux, Mac),
+       pellizco a dos dedos (Android, iOS, tablet) y controles del panel. */
+    const ZOOM_MIN = 0.45;
+    const ZOOM_MAX = 1.7;
+    const limitarZoom = (z) => limitar(z, ZOOM_MIN, ZOOM_MAX);
+    function ajustarZoom(multiplicador) {
+      camaraEstado.zoomObjetivo = limitarZoom(camaraEstado.zoomObjetivo * multiplicador);
+      actualizarSliderZoom();
+    }
+    function actualizarSliderZoom() {
+      const z = limitarZoom(camaraEstado.zoomObjetivo);
+      sliderZoom.value = String(Math.round(100 * Math.log(ZOOM_MAX / z) / Math.log(ZOOM_MAX / ZOOM_MIN)));
+    }
+
+    const rayo = new THREE.Raycaster();
+    const _punteroNDC = new THREE.Vector2();
+
+    function comprobarWebGL() {
+      try {
+        const prueba = document.createElement('canvas');
+        const ctx = prueba.getContext('webgl2')
+          || prueba.getContext('webgl')
+          || prueba.getContext('experimental-webgl');
+        if (ctx && ctx.getExtension) {
+          const ext = ctx.getExtension('WEBGL_lose_context');
+          if (ext) ext.loseContext();
+        }
+        return !!ctx;
+      } catch (e) { return false; }
+    }
+
+    function initEscena() {
+      renderizador = new THREE.WebGLRenderer({
+        canvas,
+        antialias: !dispositivo.bajaGama,
+        alpha: false,
+        powerPreference: 'high-performance'
+      });
+      renderizador.outputColorSpace = THREE.SRGBColorSpace;
+      renderizador.toneMapping = THREE.ACESFilmicToneMapping;
+      renderizador.toneMappingExposure = 1.12;
+      renderizador.shadowMap.enabled = true;
+      renderizador.shadowMap.type = dispositivo.bajaGama ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+
+      escena = new THREE.Scene();
+      escena.background = new THREE.Color(0x090604);
+      escena.fog = new THREE.FogExp2(0x090604, 0.105);
+
+      camara = new THREE.PerspectiveCamera(50, 1, 0.1, 60);
+      camara.rotation.order = 'YXZ';
+      camara.position.copy(PIVOTE_MESA).add(OFFSET_BASE);
+      camara.rotation.set(camaraEstado.pitch, camaraEstado.yaw, 0);
+      camara.userData.factorDistancia = 1;
+
+      reloj = new THREE.Clock();
+
+      escena.add(new THREE.AmbientLight(0x2e2114, 0.52));
+      escena.add(new THREE.HemisphereLight(0x2c2117, 0x0b0705, 0.5));
+      const relleno = new THREE.DirectionalLight(0x3d4c6b, 0.28);
+      relleno.position.set(2.6, 3.2, 2.2);
+      escena.add(relleno);
+
+      createTable();
+      createCandle();
+      createPaper();
+      createInkwell();
+      createQuill();
+      crearHabitacion();
+      crearPolvo();
+
+      aplicarCalidad(nivelCalidad);
+    }
+
+    /* ---- Textura de madera procedural ---- */
+    function generarTexturaMadera() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 512;
+      const g = c.getContext('2d');
+
+      g.fillStyle = '#59371a';
+      g.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 170; i++) {
+        const t = Math.random();
+        g.strokeStyle = `rgba(${44 + t * 70 | 0}, ${24 + t * 42 | 0}, ${10 + t * 20 | 0}, ${0.10 + Math.random() * 0.28})`;
+        g.lineWidth = 1 + Math.random() * 8;
+        g.beginPath();
+        const y0 = Math.random() * 512;
+        g.moveTo(0, y0);
+        for (let x = 0; x <= 512; x += 26) {
+          g.lineTo(x, y0 + Math.sin((x / 512) * Math.PI * 2 + i * 0.7) * 12 + (Math.random() - 0.5) * 9);
+        }
+        g.stroke();
+      }
+
+      for (let i = 0; i < 7; i++) {
+        const x = Math.random() * 512, y = Math.random() * 512;
+        const grad = g.createRadialGradient(x, y, 2, x, y, 26 + Math.random() * 30);
+        grad.addColorStop(0, 'rgba(38, 20, 8, 0.55)');
+        grad.addColorStop(1, 'rgba(38, 20, 8, 0)');
+        g.fillStyle = grad;
+        g.fillRect(x - 60, y - 60, 120, 120);
+      }
+
+      const datos = g.getImageData(0, 0, 512, 512);
+      for (let i = 0; i < datos.data.length; i += 4) {
+        const n = (Math.random() - 0.5) * 26;
+        datos.data[i]     = limitar(datos.data[i] + n, 0, 255);
+        datos.data[i + 1] = limitar(datos.data[i + 1] + n * 0.8, 0, 255);
+        datos.data[i + 2] = limitar(datos.data[i + 2] + n * 0.5, 0, 255);
+      }
+      g.putImageData(datos, 0, 0);
+
+      const textura = new THREE.CanvasTexture(c);
+      textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+      textura.colorSpace = THREE.SRGBColorSpace;
+      textura.anisotropy = renderizador.capabilities.getMaxAnisotropy();
+      return textura;
+    }
+
+    function createTable() {
+      const texturaMadera = generarTexturaMadera();
+      const texturaLados = texturaMadera.clone();
+      texturaLados.repeat.set(1, 2);
+
+      const materialTabla = new THREE.MeshStandardMaterial({
+        map: texturaMadera, roughness: 0.82, metalness: 0.06
+      });
+      const tabla = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.11, 2.35), materialTabla);
+      tabla.position.set(0, 0.945, -0.25);
+      tabla.receiveShadow = true;
+      tabla.castShadow = true;
+      escena.add(tabla);
+
+      const materialPata = new THREE.MeshStandardMaterial({
+        map: texturaLados, roughness: 0.88, metalness: 0.05
+      });
+      const patas = [[-1.85, -1.15], [1.85, -1.15], [-1.85, 0.7], [1.85, 0.7]];
+      for (const [x, z] of patas) {
+        const pata = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.94, 0.16), materialPata);
+        pata.position.set(x, 0.47, z);
+        pata.castShadow = true;
+        pata.receiveShadow = true;
+        escena.add(pata);
+      }
+
+      const faldon = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 0.09), materialPata);
+      faldon.position.set(0, 0.82, 0.92);
+      faldon.receiveShadow = true;
+      escena.add(faldon);
+    }
+
+    function crearHabitacion() {
+      const materialPared = new THREE.MeshStandardMaterial({ color: 0x18110b, roughness: 1 });
+      const pared = new THREE.Mesh(new THREE.PlaneGeometry(18, 9), materialPared);
+      pared.position.set(0, 3.4, -3.4);
+      pared.receiveShadow = true;
+      escena.add(pared);
+
+      const suelo = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), materialPared);
+      suelo.rotation.x = -Math.PI / 2;
+      suelo.position.y = 0;
+      suelo.receiveShadow = true;
+      escena.add(suelo);
+    }
+
+    /* ---- Vela: cera, mecha, llama (ShaderMaterial) y luz con sombras ---- */
+    function createCandle() {
+      const grupo = new THREE.Group();
+      grupo.position.set(-1.12, 1.0, -0.18);
+      escena.add(grupo);
+
+      const geoCera = new THREE.CylinderGeometry(0.078, 0.088, 0.34, 26, 1, false);
+      const pos = geoCera.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const ruido = 1 + Math.sin(y * 26) * 0.012 + (Math.random() - 0.5) * 0.008;
+        pos.setX(i, pos.getX(i) * ruido);
+        pos.setZ(i, pos.getZ(i) * ruido);
+      }
+      geoCera.computeVertexNormals();
+
+      const cera = new THREE.Mesh(geoCera, new THREE.MeshStandardMaterial({
+        color: 0xe9dcbd, roughness: 0.62, metalness: 0.02
+      }));
+      cera.position.y = 0.17;
+      cera.castShadow = true;
+      cera.receiveShadow = true;
+      grupo.add(cera);
+
+      const borde = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.068, 0.078, 0.028, 26),
+        new THREE.MeshStandardMaterial({ color: 0xd9c8a4, roughness: 0.5 })
+      );
+      borde.position.y = 0.345;
+      borde.castShadow = true;
+      grupo.add(borde);
+
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.155, 0.175, 0.022, 30),
+        new THREE.MeshStandardMaterial({ color: 0x4a3b28, roughness: 0.42, metalness: 0.65 })
+      );
+      base.position.y = 0.012;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      grupo.add(base);
+
+      const mecha = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.006, 0.008, 0.05, 8),
+        new THREE.MeshStandardMaterial({ color: 0x1c130c, roughness: 0.95 })
+      );
+      mecha.position.y = 0.375;
+      grupo.add(mecha);
+
+      const materialLlama = new THREE.ShaderMaterial({
+        uniforms: { uTiempo: { value: 0 } },
+        vertexShader: /* glsl */`
+          uniform float uTiempo;
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            vec3 p = position;
+            float alto = smoothstep(0.0, 1.0, uv.y);
+            float sway = sin(uTiempo * 3.3 + p.y * 9.0) * 0.028
+                       + sin(uTiempo * 7.7) * 0.012;
+            p.x += sway * alto;
+            p.z += sway * 0.55 * alto;
+            p.y *= 1.0 + sin(uTiempo * 5.4) * 0.022;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */`
+          varying vec2 vUv;
+          void main() {
+            float d = distance(vUv, vec2(0.5, 0.32));
+            float a = smoothstep(0.52, 0.04, d)
+                    * smoothstep(0.0, 0.12, vUv.y)
+                    * (1.0 - smoothstep(0.72, 1.0, vUv.y));
+            vec3 color = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.88, 0.58),
+                             smoothstep(0.05, 0.55, vUv.y));
+            gl_FragColor = vec4(color, a * 0.92);
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+
+      const geoLlama = new THREE.PlaneGeometry(0.13, 0.3, 6, 12);
+      const llamaA = new THREE.Mesh(geoLlama, materialLlama);
+      llamaA.position.y = 0.53;
+      grupo.add(llamaA);
+      const llamaB = llamaA.clone();
+      llamaB.rotation.y = Math.PI / 2;
+      grupo.add(llamaB);
+      llamaMateriales = [materialLlama];
+
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(255, 196, 120, 0.95)');
+      grad.addColorStop(0.32, 'rgba(255, 160, 82, 0.32)');
+      grad.addColorStop(1, 'rgba(255, 140, 60, 0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending,
+        transparent: true, depthWrite: false, opacity: 0.85
+      }));
+      halo.scale.set(0.9, 0.9, 1);
+      halo.position.y = 0.55;
+      grupo.add(halo);
+
+      luzVela = new THREE.PointLight(0xffb168, 9.2, 7.5, 2);
+      luzVela.position.set(grupo.position.x, 1.55, grupo.position.z);
+      luzVela.castShadow = true;
+      luzVela.shadow.mapSize.set(2048, 2048);
+      luzVela.shadow.camera.near = 0.06;
+      luzVela.shadow.camera.far = 7;
+      luzVela.shadow.bias = -0.0016;
+      luzVela.shadow.normalBias = 0.018;
+      escena.add(luzVela);
+    }
+
+    function crearPolvo() {
+      const cantidad = dispositivo.bajaGama ? 60 : 170;
+      const posiciones = new Float32Array(cantidad * 3);
+      for (let i = 0; i < cantidad; i++) {
+        posiciones[i * 3]     = (Math.random() - 0.5) * 5.2;
+        posiciones[i * 3 + 1] = 1.02 + Math.random() * 1.9;
+        posiciones[i * 3 + 2] = -2.6 + Math.random() * 4.0;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(posiciones, 3));
+      polvo = new THREE.Points(geo, new THREE.PointsMaterial({
+        color: 0xffcf9a, size: 0.014, transparent: true, opacity: 0.34,
+        depthWrite: false, blending: THREE.AdditiveBlending
+      }));
+      escena.add(polvo);
+    }
+
+    /* ---- Tintero: LatheGeometry + tinta + aro metálico ---- */
+    function createInkwell() {
+      const grupo = new THREE.Group();
+      grupo.position.set(0.98, 1.0, -0.52);
+      escena.add(grupo);
+
+      const perfil = [
+        new THREE.Vector2(0.0001, 0.0),
+        new THREE.Vector2(0.098, 0.0),
+        new THREE.Vector2(0.122, 0.016),
+        new THREE.Vector2(0.134, 0.062),
+        new THREE.Vector2(0.132, 0.112),
+        new THREE.Vector2(0.112, 0.148),
+        new THREE.Vector2(0.082, 0.172),
+        new THREE.Vector2(0.066, 0.196),
+        new THREE.Vector2(0.062, 0.222),
+        new THREE.Vector2(0.072, 0.232)
+      ];
+      const vidrio = new THREE.Mesh(
+        new THREE.LatheGeometry(perfil, 36),
+        new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.22, metalness: 0.32 })
+      );
+      vidrio.castShadow = true;
+      vidrio.receiveShadow = true;
+      grupo.add(vidrio);
+
+      const tinta = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.058, 0.084, 0.2, 26),
+        new THREE.MeshStandardMaterial({ color: 0x0a0610, roughness: 0.12, metalness: 0.1 })
+      );
+      tinta.position.y = 0.108;
+      tinta.receiveShadow = true;
+      grupo.add(tinta);
+
+      const aro = new THREE.Mesh(
+        new THREE.TorusGeometry(0.0675, 0.0068, 10, 30),
+        new THREE.MeshStandardMaterial({ color: 0x6b5326, roughness: 0.38, metalness: 0.92 })
+      );
+      aro.rotation.x = Math.PI / 2;
+      aro.position.y = 0.2265;
+      aro.castShadow = true;
+      grupo.add(aro);
+    }
+
+    /* ------------------------------------------------------------
+       7. PAPEL — pergamino + manuscrito + imágenes móviles
+       ------------------------------------------------------------ */
+    function generarPergamino() {
+      const c = document.createElement('canvas');
+      c.width = ANCHO_TEXTURA;
+      c.height = ALTO_TEXTURA;
+      const g = c.getContext('2d');
+
+      const grad = g.createRadialGradient(
+        ANCHO_TEXTURA * 0.5, ALTO_TEXTURA * 0.42, 60,
+        ANCHO_TEXTURA * 0.5, ALTO_TEXTURA * 0.5, ALTO_TEXTURA * 0.82
+      );
+      grad.addColorStop(0, '#f2e4c0');
+      grad.addColorStop(0.6, '#e7d3a6');
+      grad.addColorStop(1, '#d3bb8c');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, ANCHO_TEXTURA, ALTO_TEXTURA);
+
+      for (let i = 0; i < 26; i++) {
+        const x = Math.random() * ANCHO_TEXTURA;
+        const y = Math.random() * ALTO_TEXTURA;
+        const r = 40 + Math.random() * 190;
+        const mancha = g.createRadialGradient(x, y, 4, x, y, r);
+        mancha.addColorStop(0, `rgba(150, 112, 62, ${0.05 + Math.random() * 0.09})`);
+        mancha.addColorStop(1, 'rgba(150, 112, 62, 0)');
+        g.fillStyle = mancha;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+
+      const vineta = g.createRadialGradient(
+        ANCHO_TEXTURA * 0.5, ALTO_TEXTURA * 0.5, ALTO_TEXTURA * 0.32,
+        ANCHO_TEXTURA * 0.5, ALTO_TEXTURA * 0.5, ALTO_TEXTURA * 0.78
+      );
+      vineta.addColorStop(0, 'rgba(110, 78, 40, 0)');
+      vineta.addColorStop(1, 'rgba(110, 78, 40, 0.34)');
+      g.fillStyle = vineta;
+      g.fillRect(0, 0, ANCHO_TEXTURA, ALTO_TEXTURA);
+
+      const datos = g.getImageData(0, 0, ANCHO_TEXTURA, ALTO_TEXTURA);
+      for (let i = 0; i < datos.data.length; i += 4) {
+        const n = (Math.random() - 0.5) * 16;
+        datos.data[i]     = limitar(datos.data[i] + n, 0, 255);
+        datos.data[i + 1] = limitar(datos.data[i + 1] + n * 0.9, 0, 255);
+        datos.data[i + 2] = limitar(datos.data[i + 2] + n * 0.7, 0, 255);
+      }
+      g.putImageData(datos, 0, 0);
+      return c;
+    }
+
+    let basePergamino = null;
+    let metricasCache = { lineas: [], tam: 58 };
+
+    function createPaper() {
+      basePergamino = generarPergamino();
+
+      const lienzo = document.createElement('canvas');
+      lienzo.width = ANCHO_TEXTURA;
+      lienzo.height = ALTO_TEXTURA;
+      ctxPapel = lienzo.getContext('2d');
+
+      texturaPapel = new THREE.CanvasTexture(lienzo);
+      texturaPapel.colorSpace = THREE.SRGBColorSpace;
+      texturaPapel.anisotropy = renderizador.capabilities.getMaxAnisotropy();
+
+      papelGeometria = new THREE.PlaneGeometry(ANCHO_PAPEL, ALTO_PAPEL, 20, 28);
+      papelGeometria.rotateX(-Math.PI / 2);
+
+      const material = new THREE.MeshStandardMaterial({
+        map: texturaPapel, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide
+      });
+
+      papelMalla = new THREE.Mesh(papelGeometria, material);
+      papelMalla.receiveShadow = true;
+      papelMalla.castShadow = true;
+
+      papelGrupo = new THREE.Group();
+      papelGrupo.position.set(0.02, 1.012, -0.12);
+      papelGrupo.rotation.y = -0.055;
+      papelGrupo.add(papelMalla);
+      escena.add(papelGrupo);
+
+      dibujarPapel();
+    }
+
+    /** Cadena CSS de fuente manuscrita según el tipo elegido */
+    function fuenteCSS(tam) {
+      return `400 ${tam}px "${estado.fuente}", "Segoe Script", cursive`;
+    }
+
+    /** Word-wrap con índices globales (para localizar el cursor) */
+    function ajustarTexto(ctx, texto, maxAncho) {
+      const lineas = [];
+      let lineaTexto = '';
+      let inicioLinea = 0;
+      const tokens = texto.match(/\n|[^\n\s]+\s*|\s+/g) || [];
+      let cursor = 0;
+      const empujar = () => lineas.push({ texto: lineaTexto.replace(/\s+$/, ''), inicio: inicioLinea });
+
+      for (const tok of tokens) {
+        const inicio = cursor;
+        cursor += tok.length;
+        if (tok === '\n') { empujar(); lineaTexto = ''; inicioLinea = inicio + 1; continue; }
+        if (/^\s+$/.test(tok)) { lineaTexto += tok; continue; }
+
+        const prueba = lineaTexto + tok;
+        if (ctx.measureText(prueba).width > maxAncho && lineaTexto.trim() !== '') {
+          empujar();
+          lineaTexto = tok.replace(/^\s+/, '');
+          inicioLinea = inicio;
+        } else {
+          if (lineaTexto === '') inicioLinea = inicio;
+          lineaTexto = prueba;
+        }
+      }
+      empujar();
+      return lineas;
+    }
+
+    /**
+     * Calcula la disposición del texto (tamaño + líneas) y detecta si la hoja
+     * está llena. Se ejecuta en cada "input" para que la pluma siga al cursor.
+     * DEVUELVE metricasCache (lo usan dibujarPapel y la pluma).
+     */
+    function calcularDisposicion() {
+      const ctx = ctxPapel;
+      const anchoUtil = ANCHO_TEXTURA - 2 * MARGEN;
+      const texto = paginaActual().texto || '';
+
+      let tam = 62;
+      let lineas = [];
+      while (tam >= 28) {
+        ctx.font = fuenteCSS(tam);
+        lineas = ajustarTexto(ctx, texto, anchoUtil);
+        if (lineas.length * tam * 1.17 <= ALTO_TEXTURA - 2 * MARGEN) break;
+        tam -= 3;
+      }
+      metricasCache = { lineas, tam };
+
+      const llena = (lineas.length * tam * 1.17 > ALTO_TEXTURA - 2 * MARGEN) && tam <= 28;
+      if (llena && !avisoLlenadoMostrado) {
+        avisoLlenadoMostrado = true;
+        mostrarAviso('Esta hoja está llena. Pulsa "Otra hoja" para seguir escribiendo en papel nuevo.');
+      }
+      if (!llena) avisoLlenadoMostrado = false;
+
+      return metricasCache;
+    }
+
+    /** Redibuja la textura del papel actual: pergamino + texto + imágenes */
+    function dibujarPapel() {
+      const ctx = ctxPapel;
+      calcularDisposicion();
+      const { lineas, tam } = metricasCache;
+      const pagina = paginaActual();
+
+      ctx.clearRect(0, 0, ANCHO_TEXTURA, ALTO_TEXTURA);
+      ctx.drawImage(basePergamino, 0, 0);
+
+      // Texto manuscrito
+      ctx.fillStyle = '#2c1c0f';
+      ctx.textBaseline = 'alphabetic';
+      let y = MARGEN + tam * 0.92;
+      for (const linea of lineas) {
+        if (y > ALTO_TEXTURA - MARGEN * 0.6) break;
+        ctx.fillText(linea.texto, MARGEN, y);
+        y += tam * 1.17;
+      }
+
+      // Imágenes colocadas libremente (se pueden mover y redimensionar)
+      pagina.imagenes.forEach((registro, indice) => {
+        const im = registro.img;
+        if (!im || !im.complete || !im.naturalWidth) return;
+        const escala = registro.ancho / im.naturalWidth;
+        const w = registro.ancho;
+        const h = im.naturalHeight * escala;
+
+        ctx.save();
+        ctx.translate(registro.x, registro.y);
+        ctx.rotate(registro.ang);
+        ctx.drawImage(im, -w / 2, -h / 2, w, h);
+        if (indice === imagenSeleccionada) {
+          ctx.strokeStyle = 'rgba(201, 135, 58, 0.95)';
+          ctx.lineWidth = 7;
+          ctx.setLineDash([22, 14]);
+        } else {
+          ctx.strokeStyle = 'rgba(44, 28, 15, 0.5)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([]);
+        }
+        ctx.strokeRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16);
+        ctx.restore();
+      });
+
+      texturaPapel.needsUpdate = true;
+    }
+
+    let dibujoPendiente = false;
+    let ultimoDibujo = 0;
+    function programarDibujo() {
+      if (dibujoPendiente) return;
+      dibujoPendiente = true;
+      requestAnimationFrame(() => {
+        dibujoPendiente = false;
+        const ahora = performance.now();
+        const minimo = nivelCalidad === 0 ? 33 : 10;
+        if (ahora - ultimoDibujo < minimo) { programarDibujo(); return; }
+        ultimoDibujo = ahora;
+        dibujarPapel();
+      });
+    }
+
+    /** Cursor del textarea → coordenada 3D sobre el papel */
+    const _vecTemporal = new THREE.Vector3();
+    function obtenerPosicionCursor3D() {
+      const pos = textarea.selectionStart ?? paginaActual().texto.length;
+      const { lineas, tam } = metricasCache;
+
+      let indiceLinea = 0;
+      for (let i = 0; i < lineas.length; i++) {
+        if (lineas[i].inicio <= pos) indiceLinea = i;
+      }
+      const linea = lineas[indiceLinea] || { texto: '', inicio: 0 };
+
+      ctxPapel.font = fuenteCSS(tam);
+      const hasta = Math.max(0, pos - linea.inicio);
+      const ancho = ctxPapel.measureText(linea.texto.slice(0, hasta)).width;
+
+      const x = MARGEN + ancho;
+      const y = MARGEN + indiceLinea * tam * 1.17 + tam * 0.34;
+      const u = x / ANCHO_TEXTURA;
+      const v = 1 - y / ALTO_TEXTURA;
+
+      _vecTemporal.set((u - 0.5) * ANCHO_PAPEL, 0.02, -(v - 0.5) * ALTO_PAPEL);
+      return papelGrupo.localToWorld(_vecTemporal.clone());
+    }
+
+    /* ---- Interacción con imágenes: raycast a la textura del papel ---- */
+    function obtenerUVEnPapel(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      _punteroNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      _punteroNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      rayo.setFromCamera(_punteroNDC, camara);
+      const intersecciones = rayo.intersectObject(papelMalla, false);
+      if (!intersecciones.length || !intersecciones[0].uv) return null;
+      const uv = intersecciones[0].uv;
+      return { x: uv.x * ANCHO_TEXTURA, y: (1 - uv.y) * ALTO_TEXTURA };
+    }
+
+    function imagenEnPunto(x, y, registro) {
+      const im = registro.img;
+      if (!im || !im.naturalWidth) return false;
+      const escala = registro.ancho / im.naturalWidth;
+      const w = registro.ancho;
+      const h = im.naturalHeight * escala;
+      const dx = x - registro.x, dy = y - registro.y;
+      const c = Math.cos(-registro.ang), s = Math.sin(-registro.ang);
+      const lx = dx * c - dy * s;
+      const ly = dx * s + dy * c;
+      return Math.abs(lx) <= w / 2 + 12 && Math.abs(ly) <= h / 2 + 12;
+    }
+
+    function buscarImagenEn(x, y) {
+      const imgs = paginaActual().imagenes;
+      for (let i = imgs.length - 1; i >= 0; i--) {
+        if (imagenEnPunto(x, y, imgs[i])) return i;
+      }
+      return -1;
+    }
+
+    /* ------------------------------------------------------------
+       8. PLUMA — construcción y animación de escritura
+       ------------------------------------------------------------ */
+    function createQuill() {
+      pluma = new THREE.Group();
+
+      const materialLaca = new THREE.MeshStandardMaterial({
+        color: 0x211207, roughness: 0.32, metalness: 0.28
+      });
+      const materialOro = new THREE.MeshStandardMaterial({
+        color: 0xd8b25a, roughness: 0.28, metalness: 0.92
+      });
+
+      const punta = new THREE.Mesh(new THREE.ConeGeometry(0.0125, 0.062, 18), materialOro);
+      punta.position.y = 0.031;
+      pluma.add(punta);
+
+      const seccion = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0125, 0.05, 18), materialLaca);
+      seccion.position.y = 0.083;
+      pluma.add(seccion);
+
+      const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.0158, 0.0035, 10, 22), materialOro);
+      anillo.rotation.x = Math.PI / 2;
+      anillo.position.y = 0.112;
+      pluma.add(anillo);
+
+      const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0215, 0.27, 22), materialLaca);
+      cuerpo.position.y = 0.255;
+      pluma.add(cuerpo);
+
+      const extremo = new THREE.Mesh(new THREE.SphereGeometry(0.0195, 18, 14), materialLaca);
+      extremo.position.y = 0.392;
+      pluma.add(extremo);
+
+      const pinza = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.075, 0.0035), materialOro);
+      pinza.position.set(0.019, 0.345, 0);
+      pluma.add(pinza);
+
+      pluma.traverse((obj) => {
+        if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+      });
+
+      pluma.rotation.set(0.78, -0.24, -0.42);
+      pluma.position.set(0.34, 1.03, 0.18);
+      escena.add(pluma);
+
+      posPlumaReposo.set(0.62, 1.045, 0.28);
+    }
+
+    let impulsoTrazo = 0;
+    let trazoLateral = 0;
+
+    /** La pluma persigue al cursor de escritura con micro-golpes por carácter */
+    function animateWriting(dt, tiempo) {
+      if (!pluma) return;
+
+      const objetivo = (estado.enrollado && !transicionPapel)
+        ? posPlumaReposo.clone()
+        : obtenerPosicionCursor3D();
+
+      impulsoTrazo = Math.max(0, impulsoTrazo - dt * 5.2);
+
+      objetivo.y += 0.016 + Math.sin(tiempo * 1.9) * 0.0032 + impulsoTrazo * 0.042;
+      objetivo.x += trazoLateral * impulsoTrazo;
+      objetivo.z += Math.sin(tiempo * 6.2) * 0.0022 * impulsoTrazo;
+
+      const baseSuavizado = impulsoTrazo > 0.05 ? 0.000008 : 0.0004;
+      const k = 1 - Math.pow(baseSuavizado, dt);
+      pluma.position.lerp(objetivo, k);
+
+      const kRot = 1 - Math.pow(0.002, dt);
+      pluma.rotation.x = mezclar(pluma.rotation.x, 0.78 - impulsoTrazo * 0.18, kRot);
+      pluma.rotation.y = mezclar(pluma.rotation.y, -0.24 + trazoLateral * 2.2, kRot);
+      pluma.rotation.z = mezclar(pluma.rotation.z, -0.42 + Math.sin(tiempo * 1.1) * 0.012 - impulsoTrazo * 0.06, kRot);
+    }
+
+    /* ------------------------------------------------------------
+       9. ENROLLADO / DESENROLLADO — deformación de vértices con easing
+       ------------------------------------------------------------ */
+    let posicionesOriginales = null;
+    let transicionPapel = null;   // { modo, inicio, duracion, asentar, alTerminar }
+    const DURACION_ENROLLADO = 2.1;
+
+    /** Enrollado del papel para un progreso [0..1] (deformación de vértices) */
+    function rollPaper(progreso) {
+      if (!papelGeometria) return;
+      if (!posicionesOriginales) {
+        posicionesOriginales = papelGeometria.attributes.position.array.slice();
+      }
+
+      const atributo = papelGeometria.attributes.position;
+      const arr = atributo.array;
+      const orig = posicionesOriginales;
+
+      const L = ALTO_PAPEL;
+      const r = 0.082;
+      const grosor = 0.0042;
+      const linea = -L / 2 + progreso * L;
+
+      for (let i = 0; i < arr.length; i += 3) {
+        const x = orig[i], y = orig[i + 1], z = orig[i + 2];
+        if (z >= linea || progreso <= 0.0002) {
+          arr[i] = x; arr[i + 1] = y; arr[i + 2] = z;
+          continue;
+        }
+        const d = linea - z;
+        const capa = Math.floor(d / (2 * Math.PI * r));
+        const radio = r + capa * grosor;
+        const ang = d / r;
+        arr[i] = x;
+        arr[i + 1] = radio * (1 - Math.cos(ang));
+        arr[i + 2] = linea - radio * Math.sin(ang);
+      }
+
+      atributo.needsUpdate = true;
+      papelGeometria.computeVertexNormals();
+    }
+
+    /** Inicia una transición: 'enrollar' (0→1) o 'desenrollar' (1→0) */
+    function iniciarTransicionPapel(modo, duracion, opciones = {}) {
+      transicionPapel = {
+        modo,
+        inicio: reloj.elapsedTime,
+        duracion,
+        asentar: !!opciones.asentar,
+        alTerminar: opciones.alTerminar || null
+      };
+    }
+
+    /** Avanza la transición activa (se llama en cada fotograma) */
+    function actualizarTransicionPapel() {
+      if (!transicionPapel) return;
+      const t = reloj.elapsedTime - transicionPapel.inicio;
+      const p = limitar(t / transicionPapel.duracion, 0, 1);
+      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const desde = transicionPapel.modo === 'enrollar' ? 0 : 1;
+      rollPaper(mezclar(desde, 1 - desde, eased));
+
+      if (transicionPapel.asentar && p > 0.75) {
+        const q = (p - 0.75) / 0.25;
+        papelGrupo.rotation.y = -0.055 + q * 0.15;
+        papelGrupo.position.y = 1.012 - q * 0.004;
+      }
+
+      if (p >= 1) {
+        const cb = transicionPapel.alTerminar;
+        transicionPapel = null;
+        if (cb) cb();
+      }
+    }
+
+    function desenrollarPapel() {
+      if (posicionesOriginales) {
+        const atributo = papelGeometria.attributes.position;
+        atributo.array.set(posicionesOriginales);
+        atributo.needsUpdate = true;
+        papelGeometria.computeVertexNormals();
+      }
+      papelGrupo.rotation.set(0, -0.055, 0);
+      papelGrupo.position.set(0.02, 1.012, -0.12);
+    }
+
+    /** "Terminar reseña": bloquea, enrolla con animación y archiva */
+    function iniciarEnrollado() {
+      if (transicionPapel || estado.enrollado) return;
+      textarea.blur();
+      btnTerminar.disabled = true;
+      try { if (dispositivo.esTactil && navigator.vibrate) navigator.vibrate(18); } catch (e) { /* guardado */ }
+
+      iniciarTransicionPapel('enrollar', DURACION_ENROLLADO, {
+        asentar: true,
+        alTerminar: async () => {
+          estado.enrollado = true;
+          estado.titulo = estado.titulo || tituloAutomatico();
+          await guardarEstado();
+          await guardarEnArchivo();
+          actualizarBotonTerminar();
+          btnTerminar.disabled = false;
+          mostrarAviso('Reseña enrollada y guardada en tu archivo.');
+        }
+      });
+    }
+
+    /** "Desenrollar": animación inversa para volver a leer/editar */
+    function iniciarDesenrollado() {
+      if (transicionPapel || !estado.enrollado) return;
+      btnTerminar.disabled = true;
+      iniciarTransicionPapel('desenrollar', 1.15, {
+        alTerminar: () => {
+          estado.enrollado = false;
+          desenrollarPapel();
+          actualizarBotonTerminar();
+          btnTerminar.disabled = false;
+          programarGuardado();
+          mostrarAviso('Papel desenrollado. Puedes seguir escribiendo.');
+        }
+      });
+    }
+
+    /** Cambia de hoja (o añade una nueva) con animación de rollo */
+    function cambiarHoja(indiceDestino, { nueva = false } = {}) {
+      if (transicionPapel) return;
+      iniciarTransicionPapel('enrollar', 0.5, {
+        alTerminar: () => {
+          if (nueva) {
+            estado.paginas.push({ texto: '', imagenes: [] });
+            indiceDestino = estado.paginas.length - 1;
+          }
+          estado.paginaActual = limitar(indiceDestino, 0, estado.paginas.length - 1);
+          textarea.value = paginaActual().texto;
+          imagenSeleccionada = -1;
+          actualizarBotonQuitarImagen();
+          calcularDisposicion();
+          dibujarPapel();
+          actualizarEtiquetaHoja();
+          programarGuardado();
+          iniciarTransicionPapel('desenrollar', 0.95, {});
+        }
+      });
+    }
+
+    /* ------------------------------------------------------------
+       10. CÁMARA + INTERACCIÓN (mirar / arrastrar / redimensionar imágenes)
+       ------------------------------------------------------------ */
+    let arrastre = null;   // { tipo:'mirar'|'imagen'|'pinch', ... }
+    const punteros = new Map();  // punters activos (para pellizco táctil)
+
+    /** Rueda del ratón o trackpad: zoom del manuscrito (PC) */
+    function alRuedaCanvas(e) {
+      e.preventDefault();
+      if (transicionPapel) return;
+      const bruto = e.deltaY || 0;
+      const dy = e.deltaMode === 1 ? bruto * 33 : (e.deltaMode === 2 ? bruto * 300 : bruto);
+      ajustarZoom(Math.exp(dy * 0.0013));
+    }
+
+    function setupCameraInput() {
+      canvas.addEventListener('pointerdown', alPulsarCanvas);
+      canvas.addEventListener('pointermove', alMoverCanvas);
+      canvas.addEventListener('pointerup', alSoltarCanvas);
+      canvas.addEventListener('pointercancel', alSoltarCanvas);
+      canvas.addEventListener('pointerleave', alSalirCanvas);
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      canvas.addEventListener('wheel', alRuedaCanvas, { passive: false });
+    }
+
+    function alPulsarCanvas(e) {
+      punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (transicionPapel) return;
+
+      // Dos dedos con una imagen seleccionada → redimensionar (pellizco)
+      if (punteros.size === 2 && !estado.enrollado && imagenSeleccionada >= 0) {
+        const registro = paginaActual().imagenes[imagenSeleccionada];
+        if (registro) {
+          const lista = [...punteros.values()];
+          const p1 = lista[0], p2 = lista[1];
+          arrastre = {
+            tipo: 'pinch',
+            indice: imagenSeleccionada,
+            dist0: Math.max(20, Math.hypot(p1.x - p2.x, p1.y - p2.y)),
+            ancho0: registro.ancho
+          };
+        }
+        return;
+      }
+
+      // Dos dedos sin imagen seleccionada → zoom del manuscrito (pellizco)
+      if (punteros.size === 2) {
+        const lista = [...punteros.values()];
+        arrastre = {
+          tipo: 'zoom',
+          dist0: Math.max(20, Math.hypot(lista[0].x - lista[1].x, lista[0].y - lista[1].y)),
+          zoom0: camaraEstado.zoomObjetivo
+        };
+        try { canvas.setPointerCapture?.(e.pointerId); } catch (err) { /* ignora */ }
+        return;
+      }
+
+      // Más de dos dedos: se cancela la mirada
+      if (punteros.size > 1) {
+        arrastre = null;
+        return;
+      }
+
+      // ¿Se toca una imagen del papel? → seleccionarla y poder arrastrarla
+      if (!estado.enrollado) {
+        const punto = obtenerUVEnPapel(e.clientX, e.clientY);
+        if (punto) {
+          const idx = buscarImagenEn(punto.x, punto.y);
+          if (idx >= 0) {
+            const registro = paginaActual().imagenes[idx];
+            imagenSeleccionada = idx;
+            arrastre = {
+              tipo: 'imagen', indice: idx,
+              dx: registro.x - punto.x, dy: registro.y - punto.y,
+              movido: 0, ultimaX: e.clientX, ultimaY: e.clientY
+            };
+            try { canvas.setPointerCapture?.(e.pointerId); } catch (err) { /* ignora */ }
+            programarDibujo();
+            actualizarBotonQuitarImagen();
+            return;
+          }
+        }
+      }
+
+      // Si no: mirar alrededor / deseleccionar
+      if (imagenSeleccionada !== -1) {
+        imagenSeleccionada = -1;
+        programarDibujo();
+        actualizarBotonQuitarImagen();
+      }
+      arrastre = { tipo: 'mirar', ultimaX: e.clientX, ultimaY: e.clientY };
+      try { canvas.setPointerCapture?.(e.pointerId); } catch (err) { /* ignora */ }
+    }
+
+    function alMoverCanvas(e) {
+      if (punteros.has(e.pointerId)) {
+        punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      // Pellizco de vista: acerca o aleja el manuscrito
+      if (arrastre && arrastre.tipo === 'zoom') {
+        if (punteros.size < 2) return;
+        const lista = [...punteros.values()];
+        const dist = Math.max(20, Math.hypot(lista[0].x - lista[1].x, lista[0].y - lista[1].y));
+        camaraEstado.zoomObjetivo = limitarZoom(arrastre.zoom0 * (arrastre.dist0 / dist));
+        actualizarSliderZoom();
+        return;
+      }
+
+      // Pellizco: redimensiona la imagen seleccionada
+      if (arrastre && arrastre.tipo === 'pinch') {
+        if (punteros.size < 2) return;
+        const lista = [...punteros.values()];
+        const p1 = lista[0], p2 = lista[1];
+        const dist = Math.max(20, Math.hypot(p1.x - p2.x, p1.y - p2.y));
+        const registro = paginaActual().imagenes[arrastre.indice];
+        if (registro) {
+          registro.ancho = limitar(arrastre.ancho0 * (dist / arrastre.dist0), TAM_MIN, TAM_MAX);
+          sliderTamano.value = String(Math.round(registro.ancho));
+          programarDibujo();
+          programarGuardado();
+        }
+        return;
+      }
+
+      if (!arrastre) {
+        if (!dispositivo.esTactil) {
+          const nx = (e.clientX / window.innerWidth) * 2 - 1;
+          const ny = (e.clientY / window.innerHeight) * 2 - 1;
+          camaraEstado.parallaxXObj = nx * 0.038;
+          camaraEstado.parallaxYObj = -ny * 0.026;
+        }
+        return;
+      }
+
+      const dx = e.clientX - arrastre.ultimaX;
+      const dy = e.clientY - arrastre.ultimaY;
+      arrastre.ultimaX = e.clientX;
+      arrastre.ultimaY = e.clientY;
+
+      if (arrastre.tipo === 'imagen') {
+        const punto = obtenerUVEnPapel(e.clientX, e.clientY);
+        if (!punto) return;
+        const registro = paginaActual().imagenes[arrastre.indice];
+        if (!registro) return;
+        registro.x = limitar(punto.x + arrastre.dx, 60, ANCHO_TEXTURA - 60);
+        registro.y = limitar(punto.y + arrastre.dy, 60, ALTO_TEXTURA - 60);
+        arrastre.movido += Math.abs(dx) + Math.abs(dy);
+        programarDibujo();
+        programarGuardado();
+        return;
+      }
+
+      // Mirada
+      camaraEstado.yawObjetivo   = limitar(camaraEstado.yawObjetivo - dx * 0.0022, -0.55, 0.55);
+      camaraEstado.pitchObjetivo = limitar(camaraEstado.pitchObjetivo - dy * 0.0018, -1.42, -0.52);
+    }
+
+    function alSoltarCanvas(e) {
+      punteros.delete(e.pointerId);
+
+      if (arrastre && arrastre.tipo === 'pinch') {
+        if (punteros.size < 2) {
+          arrastre = null;
+          programarGuardado();
+        }
+        try { canvas.releasePointerCapture?.(e.pointerId); } catch (err) { /* ignora */ }
+        return;
+      }
+
+      if (arrastre && arrastre.tipo === 'zoom') {
+        if (punteros.size < 2) arrastre = null;
+        try { canvas.releasePointerCapture?.(e.pointerId); } catch (err) { /* ignora */ }
+        return;
+      }
+
+      if (arrastre && arrastre.tipo === 'imagen') {
+        if (arrastre.movido < 8) {
+          mostrarAviso('Imagen seleccionada. Usa − / +, el pellizco o "Quitar imagen".', 3600);
+        }
+        programarGuardado();
+      }
+      arrastre = null;
+      try { canvas.releasePointerCapture?.(e.pointerId); } catch (err) { /* ignora */ }
+    }
+
+    function alSalirCanvas() {
+      punteros.clear();
+      if (arrastre && (arrastre.tipo === 'pinch' || arrastre.tipo === 'zoom')) return;   // no interrumpir los pellizcos
+      arrastre = null;
+    }
+
+    /** Giroscopio opcional (iOS exige permiso con gesto de usuario) */
+    let giroActivo = false;
+    async function alternarGiro() {
+      if (giroActivo) {
+        window.removeEventListener('deviceorientation', onOrientacion);
+        giroActivo = false;
+        btnGiro.classList.remove('activo');
+        return;
+      }
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const permiso = await DeviceOrientationEvent.requestPermission();
+          if (permiso !== 'granted') { mostrarAviso('Permiso de movimiento denegado.'); return; }
+        }
+        window.addEventListener('deviceorientation', onOrientacion);
+        giroActivo = true;
+        btnGiro.classList.add('activo');
+      } catch (e) {
+        mostrarAviso('El giroscopio no está disponible en este dispositivo.');
+      }
+    }
+
+    function onOrientacion(e) {
+      if (e.gamma == null || e.beta == null) return;
+      camaraEstado.yawObjetivo   = limitar(camaraEstado.yawObjetivo * 0.9 + (e.gamma / 90) * 0.22, -0.55, 0.55);
+      camaraEstado.pitchObjetivo = limitar(PITCH_BASE + ((e.beta - 45) / 90) * 0.16, -1.42, -0.52);
+    }
+
+    function actualizarCamara(dt) {
+      const k = 1 - Math.pow(0.002, dt);
+      camaraEstado.yaw   = mezclar(camaraEstado.yaw, camaraEstado.yawObjetivo, k);
+      camaraEstado.pitch = mezclar(camaraEstado.pitch, camaraEstado.pitchObjetivo, k);
+      camaraEstado.parallaxX = mezclar(camaraEstado.parallaxX, camaraEstado.parallaxXObj, k);
+      camaraEstado.parallaxY = mezclar(camaraEstado.parallaxY, camaraEstado.parallaxYObj, k);
+      camaraEstado.zoom = mezclar(camaraEstado.zoom, camaraEstado.zoomObjetivo, k);
+
+      const f = (camara.userData.factorDistancia || 1) * camaraEstado.zoom;
+      camara.position.set(
+        PIVOTE_MESA.x + camaraEstado.parallaxX,
+        PIVOTE_MESA.y + OFFSET_BASE.y * f + camaraEstado.parallaxY,
+        PIVOTE_MESA.z + OFFSET_BASE.z * f
+      );
+      camara.rotation.set(
+        camaraEstado.pitch + camaraEstado.parallaxY * 0.2,
+        camaraEstado.yaw - camaraEstado.parallaxX * 0.35,
+        0
+      );
+    }
+
+    /* ------------------------------------------------------------
+       11. CALIDAD ADAPTATIVA Y FPS
+       ------------------------------------------------------------ */
+    const NOMBRES_CALIDAD = ['baja', 'media', 'alta'];
+
+    function aplicarCalidad(nivel) {
+      nivel = limitar(nivel, 0, 2);
+      nivelCalidad = nivel;
+
+      const dpr = window.devicePixelRatio || 1;
+      const tope = nivel === 2 ? 2 : (nivel === 1 ? 1.5 : 1);
+      renderizador.setPixelRatio(Math.min(dpr, tope));
+
+      renderizador.shadowMap.type = (nivel === 0) ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+      renderizador.shadowMap.needsUpdate = true;
+
+      if (luzVela) {
+        const tam = nivel === 2 ? 2048 : (nivel === 1 ? 1024 : 512);
+        if (luzVela.shadow.map) {
+          luzVela.shadow.map.dispose();
+          luzVela.shadow.map = null;
+        }
+        luzVela.shadow.mapSize.set(tam, tam);
+        luzVela.castShadow = true;
+      }
+
+      if (polvo) polvo.visible = nivel >= 1;
+
+      etiquetaCal.textContent = `Calidad ${NOMBRES_CALIDAD[nivel]}`;
+      redimensionar();
+    }
+
+    let fpsContador = 0, fpsAcumulado = 0, fpsBajoDesde = 0;
+    function medirFPS(dt) {
+      fpsContador++;
+      fpsAcumulado += dt;
+      if (fpsAcumulado >= 0.5) {
+        const fps = fpsContador / fpsAcumulado;
+        fpsContador = 0;
+        fpsAcumulado = 0;
+
+        if (calidadAutomatica && fps < 24) {
+          if (!fpsBajoDesde) fpsBajoDesde = performance.now();
+          else if (performance.now() - fpsBajoDesde > 2000 && nivelCalidad > 0) {
+            aplicarCalidad(nivelCalidad - 1);
+            fpsBajoDesde = 0;
+            mostrarAviso('Rendimiento bajo: se ha reducido la calidad gráfica automáticamente.');
+          }
+        } else {
+          fpsBajoDesde = 0;
+        }
+      }
+    }
+
+    /* ------------------------------------------------------------
+       12. ENTRADA: textarea, botones, fuentes, imágenes y archivo
+       ------------------------------------------------------------ */
+    function actualizarEtiquetaHoja() {
+      etiquetaHoja.textContent = `Hoja ${estado.paginaActual + 1}/${estado.paginas.length}`;
+    }
+
+    function actualizarBotonTerminar() {
+      btnTerminar.textContent = estado.enrollado ? 'Desenrollar' : 'Terminar reseña';
+      textarea.readOnly = estado.enrollado;
+    }
+
+    /** Sincroniza los controles de imagen (quitar + tamaño) con la selección */
+    function actualizarBotonQuitarImagen() {
+      const hay = imagenSeleccionada >= 0;
+      btnQuitarImagen.disabled = !hay;
+      btnTamMenos.disabled = !hay;
+      btnTamMas.disabled = !hay;
+      sliderTamano.disabled = !hay;
+
+      if (hay) {
+        const registro = paginaActual().imagenes[imagenSeleccionada];
+        if (registro) sliderTamano.value = String(Math.round(registro.ancho));
+      }
+    }
+
+    /** Aplica un cambio de tamaño (±) a la imagen seleccionada */
+    function cambiarTamanoImagen(delta) {
+      const registro = paginaActual().imagenes[imagenSeleccionada];
+      if (!registro) {
+        mostrarAviso('Toca una imagen del papel para seleccionarla primero.');
+        return;
+      }
+      registro.ancho = limitar(registro.ancho + delta, TAM_MIN, TAM_MAX);
+      sliderTamano.value = String(Math.round(registro.ancho));
+      programarDibujo();
+      programarGuardado();
+    }
+
+    function setupInput() {
+      // "input" es la única fuente de verdad (teclado físico, virtual e IME)
+      textarea.addEventListener('input', () => {
+        if (estado.enrollado) return;
+        paginaActual().texto = textarea.value;
+        calcularDisposicion();
+        programarDibujo();
+        programarGuardado();
+        impulsoTrazo = 1;
+        trazoLateral = (Math.random() - 0.5) * 0.014;
+      });
+
+      textarea.addEventListener('keyup', () => {
+        impulsoTrazo = Math.max(impulsoTrazo, 0.85);
+        trazoLateral = (Math.random() - 0.5) * 0.014;
+      });
+      textarea.addEventListener('click', () => {
+        impulsoTrazo = 0.6;
+        calcularDisposicion();   // la pluma salta al nuevo cursor
+      });
+
+      // Tipo de letra
+      fuenteSelect.addEventListener('change', () => {
+        estado.fuente = fuenteSelect.value || 'Caveat';
+        calcularDisposicion();
+        programarDibujo();
+        programarGuardado();
+      });
+
+      // Tamaño de la imagen seleccionada (deslizador y botones)
+      sliderTamano.addEventListener('input', () => {
+        const registro = paginaActual().imagenes[imagenSeleccionada];
+        if (!registro) return;
+        registro.ancho = limitar(Number(sliderTamano.value) || TAM_BASE, TAM_MIN, TAM_MAX);
+        programarDibujo();
+        programarGuardado();
+      });
+      btnTamMenos.addEventListener('click', () => cambiarTamanoImagen(-60));
+      btnTamMas.addEventListener('click', () => cambiarTamanoImagen(60));
+
+      // Zoom del manuscrito: deslizador, botones y teclado (+ / −)
+      sliderZoom.addEventListener('input', () => {
+        const t = limitar(Number(sliderZoom.value) || 0, 0, 100) / 100;
+        camaraEstado.zoomObjetivo = limitarZoom(ZOOM_MAX * Math.pow(ZOOM_MIN / ZOOM_MAX, t));
+      });
+      btnZoomLejos.addEventListener('click', () => ajustarZoom(1.15));
+      btnZoomCerca.addEventListener('click', () => ajustarZoom(0.87));
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' ||
+            e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === '+' || e.key === '=') ajustarZoom(0.87);
+        else if (e.key === '-' || e.key === '_') ajustarZoom(1.15);
+      });
+
+      btnEscribir.addEventListener('click', () => {
+        if (estado.enrollado) {
+          mostrarAviso('La reseña está enrollada. Pulsa "Desenrollar" para volver a escribir.');
+          return;
+        }
+        panel.classList.remove('colapsado');
+        textarea.focus({ preventScroll: true });
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        impulsoTrazo = 1;
+        calcularDisposicion();
+      });
+
+      mango.addEventListener('click', () => panel.classList.toggle('colapsado'));
+
+      btnImagen.addEventListener('click', () => {
+        if (estado.enrollado) { mostrarAviso('La reseña está enrollada: desenrolla antes de añadir imágenes.'); return; }
+        inputImagen.click();
+      });
+
+      inputImagen.addEventListener('change', () => {
+        const archivos = Array.from(inputImagen.files || []);
+        inputImagen.value = '';
+        archivos.forEach((archivo) => procesarImagen(archivo));
+      });
+
+      btnQuitarImagen.addEventListener('click', () => quitarImagenSeleccionada());
+
+      btnOtraHoja.addEventListener('click', () => {
+        if (estado.enrollado) { mostrarAviso('Desenrolla el papel antes de pedir otra hoja.'); return; }
+        cambiarHoja(0, { nueva: true });
+      });
+
+      btnHojaAnt.addEventListener('click', () => {
+        if (estado.paginaActual <= 0) { mostrarAviso('Ya estás en la primera hoja.'); return; }
+        cambiarHoja(estado.paginaActual - 1);
+      });
+
+      btnHojaSig.addEventListener('click', () => {
+        if (estado.paginaActual >= estado.paginas.length - 1) {
+          mostrarAviso('Última hoja. Usa "Otra hoja" para añadir papel nuevo.');
+          return;
+        }
+        cambiarHoja(estado.paginaActual + 1);
+      });
+
+      btnTerminar.addEventListener('click', () => {
+        if (estado.enrollado) iniciarDesenrollado();
+        else iniciarEnrollado();
+      });
+
+      btnNueva.addEventListener('click', async () => {
+        if (transicionPapel) return;
+        await guardarBorradorSiProcede();
+        await limpiarEstado();
+
+        estado.id = 'borrador-' + Date.now();
+        estado.titulo = '';
+        estado.paginas = [{ texto: '', imagenes: [] }];
+        estado.paginaActual = 0;
+        estado.enrollado = false;
+        textarea.value = '';
+        imagenSeleccionada = -1;
+        avisoLlenadoMostrado = false;
+        actualizarBotonQuitarImagen();
+        calcularDisposicion();
+        dibujarPapel();
+        actualizarEtiquetaHoja();
+        actualizarBotonTerminar();
+
+        // Hoja nueva que llega enrollada y se desenrolla con animación
+        desenrollarPapel();
+        rollPaper(1);
+        iniciarTransicionPapel('desenrollar', 1.05, {});
+        mostrarAviso('Nueva reseña en blanco (lo anterior queda en tu archivo).');
+      });
+
+      btnArchivo.addEventListener('click', () => abrirArchivo());
+      btnCerrarArchivo.addEventListener('click', () => cerrarArchivo());
+
+      btnExportar.addEventListener('click', () => exportarResena());
+
+      btnCalidad.addEventListener('click', () => {
+        if (calidadAutomatica) {
+          calidadAutomatica = false;
+          aplicarCalidad(2);
+          btnCalidad.textContent = 'Calidad: alta';
+        } else if (nivelCalidad === 2) {
+          aplicarCalidad(1);
+          btnCalidad.textContent = 'Calidad: media';
+        } else if (nivelCalidad === 1) {
+          aplicarCalidad(0);
+          btnCalidad.textContent = 'Calidad: baja';
+        } else {
+          calidadAutomatica = true;
+          aplicarCalidad(dispositivo.altaGama ? 2 : (dispositivo.bajaGama ? 0 : 1));
+          btnCalidad.textContent = 'Calidad: auto';
+        }
+      });
+
+      btnGiro.addEventListener('click', () => alternarGiro());
+
+      pista.textContent = dispositivo.esTactil
+        ? 'Toca "Escribir" y redacta: la pluma acompaña cada carácter. Toca una imagen para moverla o redimensionarla.'
+        : 'Escribe en el panel y la pluma acompaña cada carácter. Arrastra las imágenes del papel para moverlas.';
+    }
+
+    /** Procesa una imagen: decodifica, comprime (máx. 1024 px, JPEG 0.8) y la pega */
+    function procesarImagen(archivo) {
+      if (!archivo || !archivo.type.startsWith('image/')) {
+        mostrarAviso('El archivo seleccionado no es una imagen compatible.');
+        return;
+      }
+
+      const lector = new FileReader();
+      lector.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const escala = Math.min(1, 1024 / img.naturalWidth);
+            const w = Math.round(img.naturalWidth * escala);
+            const h = Math.round(img.naturalHeight * escala);
+
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const g = c.getContext('2d');
+            g.fillStyle = '#f4e8c8';
+            g.fillRect(0, 0, w, h);
+            g.drawImage(img, 0, 0, w, h);
+
+            const dataURL = c.toDataURL('image/jpeg', 0.8);
+            const pagina = paginaActual();
+            const n = pagina.imagenes.length;
+
+            const registro = {
+              dataURL,
+              x: ANCHO_TEXTURA * (0.5 + (n % 2 ? 0.17 : -0.13)),
+              y: ALTO_TEXTURA * (0.42 + (n % 3) * 0.17),
+              ancho: TAM_BASE,
+              ang: (Math.random() - 0.5) * 0.08,
+              img: null
+            };
+            const im = new Image();
+            im.onload = () => programarDibujo();
+            im.src = dataURL;
+            registro.img = im;
+
+            pagina.imagenes.push(registro);
+            imagenSeleccionada = pagina.imagenes.length - 1;
+            actualizarBotonQuitarImagen();
+            programarDibujo();
+            programarGuardado();
+            mostrarAviso('Imagen pegada en el papel. Arrástrala y redimensiónala con − / + o pellizcando.');
+          } catch (e) {
+            console.error('Error al procesar la imagen:', e);
+            mostrarAviso('No se pudo procesar la imagen.');
+          }
+        };
+        img.onerror = () => {
+          mostrarAviso('No se pudo decodificar la imagen (¿formato HEIC?). Conviértela a JPEG o PNG.', 7000);
+        };
+        img.src = lector.result;
+      };
+      lector.onerror = () => mostrarAviso('No se pudo leer el archivo.');
+      lector.readAsDataURL(archivo);
+    }
+
+    function quitarImagenSeleccionada() {
+      const pagina = paginaActual();
+      if (imagenSeleccionada < 0 || imagenSeleccionada >= pagina.imagenes.length) return;
+      pagina.imagenes.splice(imagenSeleccionada, 1);
+      imagenSeleccionada = -1;
+      actualizarBotonQuitarImagen();
+      programarDibujo();
+      programarGuardado();
+      mostrarAviso('Imagen eliminada del papel.');
+    }
+
+    /* ---- Archivo de manuscritos ---- */
+    function abrirArchivo() {
+      renderizarArchivo();
+      archivoPanel.hidden = false;
+    }
+
+    function cerrarArchivo() {
+      archivoPanel.hidden = true;
+    }
+
+    async function renderizarArchivo() {
+      const lista = await Storage.listarArchivo();
+      lista.sort((a, b) => (b.fecha || 0) - (a.fecha || 0));
+      archivoLista.innerHTML = '';
+
+      if (!lista.length) {
+        archivoLista.innerHTML = '<li class="vacio">Todavía no hay manuscritos archivados. Pulsa "Terminar reseña" para guardar uno.</li>';
+        return;
+      }
+
+      for (const entrada of lista) {
+        const fecha = new Date(entrada.fecha || Date.now())
+          .toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+        const hojas = (entrada.paginas && entrada.paginas.length) || 1;
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <div class="meta">
+            <strong>${escapeHTML(entrada.titulo || 'Manuscrito')}</strong>
+            <span>${escapeHTML(fecha)} · ${hojas} hoja(s)${entrada.enrollado ? ' · enrollado' : ''}</span>
+          </div>
+          <div class="acciones-item">
+            <button class="boton mini" type="button" data-abrir="${escapeHTML(entrada.id)}">Abrir</button>
+            <button class="boton mini peligro" type="button" data-borrar="${escapeHTML(entrada.id)}">Eliminar</button>
+          </div>`;
+        archivoLista.appendChild(li);
+      }
+    }
+
+    async function abrirManuscrito(id) {
+      const lista = await Storage.listarArchivo();
+      const entrada = lista.find((e) => e.id === id);
+      if (!entrada) { mostrarAviso('No se encontró ese manuscrito.'); return; }
+
+      cerrarArchivo();
+      await guardarBorradorSiProcede();   // el borrador actual no se pierde
+
+      hidratarEstado(entrada);
+      textarea.value = paginaActual().texto;
+      fuenteSelect.value = estado.fuente;
+      imagenSeleccionada = -1;
+      avisoLlenadoMostrado = false;
+      actualizarBotonQuitarImagen();
+      calcularDisposicion();
+      dibujarPapel();
+      actualizarEtiquetaHoja();
+
+      // El manuscrito llega enrollado y se desenrolla con animación
+      estado.enrollado = true;
+      actualizarBotonTerminar();
+      desenrollarPapel();
+      rollPaper(1);
+      iniciarTransicionPapel('desenrollar', 1.25, {
+        alTerminar: () => {
+          estado.enrollado = false;
+          desenrollarPapel();
+          actualizarBotonTerminar();
+          programarGuardado();
+        }
+      });
+      mostrarAviso(`Manuscrito abierto: ${entrada.titulo || 'sin título'}`);
+    }
+
+    async function eliminarManuscrito(id) {
+      if (!window.confirm('¿Eliminar este manuscrito del archivo? Esta acción no se puede deshacer.')) return;
+      await Storage.borrarArchivo(id);
+      renderizarArchivo();
+      mostrarAviso('Manuscrito eliminado del archivo.');
+    }
+
+    // Delegación de clics en la lista del archivo
+    archivoLista.addEventListener('click', (e) => {
+      const abrir = e.target.closest('[data-abrir]');
+      const borrar = e.target.closest('[data-borrar]');
+      if (abrir) abrirManuscrito(abrir.dataset.abrir);
+      else if (borrar) eliminarManuscrito(borrar.dataset.borrar);
+    });
+
+    /** Descarga del manuscrito actual como .json (texto + imágenes) */
+    function exportarResena() {
+      const datos = {
+        titulo: 'Reseña — El Escritorio del Escritor',
+        exportado: new Date().toISOString(),
+        ...serializarEstado()
+      };
+      const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = `resena-escritorio-${Date.now()}.json`;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      mostrarAviso('Reseña exportada como archivo .json');
+    }
+
+    /* ------------------------------------------------------------
+       13. BUCLE DE RENDER, PAUSA Y CONTEXTO WEBGL
+       ------------------------------------------------------------ */
+    let idAnimacion = null;
+    let enMarcha = false;
+
+    function bucle() {
+      idAnimacion = requestAnimationFrame(bucle);
+      const dt = Math.min(reloj.getDelta(), 0.05);
+      const t = reloj.elapsedTime;
+
+      if (luzVela) {
+        const parpadeo = 0.87
+          + 0.085 * Math.sin(t * 9.3)
+          + 0.05 * Math.sin(t * 23.1)
+          + 0.045 * Math.sin(t * 3.4);
+        luzVela.intensity = 9.2 * parpadeo;
+        luzVela.position.x = -1.12 + Math.sin(t * 12.7) * 0.008;
+        luzVela.position.z = -0.18 + Math.cos(t * 10.2) * 0.006;
+      }
+      for (const m of llamaMateriales) m.uniforms.uTiempo.value = t;
+
+      if (polvo && polvo.visible) {
+        const pos = polvo.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let y = pos.getY(i) + dt * 0.014;
+          let x = pos.getX(i) + Math.sin(t * 0.5 + i) * 0.0009;
+          if (y > 3.0) y = 1.02;
+          pos.setY(i, y);
+          pos.setX(i, x);
+        }
+        pos.needsUpdate = true;
+      }
+
+      animateWriting(dt, t);
+      actualizarTransicionPapel();
+      actualizarCamara(dt);
+
+      renderizador.render(escena, camara);
+      medirFPS(dt);
+    }
+
+    function pausar() {
+      if (!enMarcha) return;
+      enMarcha = false;
+      if (idAnimacion) cancelAnimationFrame(idAnimacion);
+      idAnimacion = null;
+    }
+
+    function reanudar() {
+      if (enMarcha) return;
+      enMarcha = true;
+      reloj.getDelta();
+      bucle();
+    }
+
+    /** Ajusta cámara y renderizador; en vista cenital también el encuadre */
+    function redimensionar() {
+      if (!renderizador || !camara) return;
+      const w = canvas.clientWidth || window.innerWidth;
+      const h = canvas.clientHeight || window.innerHeight;
+      if (w === 0 || h === 0) return;
+
+      const aspecto = w / h;
+      camara.aspect = aspecto;
+      const factor = limitar(1.15 / aspecto, 1, 2.2);
+      camara.userData.factorDistancia = factor;
+      camara.fov = limitar(50 + (factor - 1) * 18, 50, 70);
+      camara.updateProjectionMatrix();
+      renderizador.setSize(w, h, false);
+    }
+
+    /** Icono PNG generado en tiempo de ejecución para el manifest PWA */
+    function generarIcono(tam) {
+      const c = document.createElement('canvas');
+      c.width = c.height = tam;
+      const g = c.getContext('2d');
+
+      const grad = g.createRadialGradient(tam * 0.5, tam * 0.42, 10, tam * 0.5, tam * 0.5, tam * 0.62);
+      grad.addColorStop(0, '#2a1a0c');
+      grad.addColorStop(1, '#0d0906');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, tam, tam);
+
+      g.fillStyle = '#e9d7ac';
+      g.fillRect(tam * 0.46, tam * 0.4, tam * 0.08, tam * 0.34);
+      g.beginPath();
+      g.arc(tam * 0.5, tam * 0.36, tam * 0.055, 0, Math.PI * 2);
+      g.fillStyle = '#e8a44c';
+      g.fill();
+
+      g.fillStyle = '#e8a44c';
+      g.font = `600 ${tam * 0.18}px "Cormorant Garamond", Georgia, serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('E', tam * 0.5, tam * 0.72);
+
+      return c.toDataURL('image/png');
+    }
+
+    function registrarManifest() {
+      try {
+        const manifest = {
+          name: 'Reseñas — Biblioteca Lumin',
+          short_name: 'Reseñas',
+          description: 'Escena 3D interactiva de un escritorio de escritor a la luz de una vela.',
+          start_url: '.',
+          scope: '.',
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#0d0906',
+          theme_color: '#0d0906',
+          icons: [{ src: generarIcono(512), sizes: '512x512', type: 'image/png', purpose: 'any' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+
+        const icono = document.createElement('link');
+        icono.rel = 'icon';
+        icono.href = generarIcono(64);
+        document.head.appendChild(icono);
+      } catch (e) {
+        console.warn('No se pudo registrar el manifest:', e);
+      }
+    }
+
+    /* ------------------------------------------------------------
+       14. ARRANQUE DE LA APLICACIÓN
+       ------------------------------------------------------------ */
+    async function iniciar() {
+      // Volver a la biblioteca desde la que se abrió (index.html por defecto)
+      try { btnBiblioteca.href = sessionStorage.getItem('lumin_return_url') || 'index.html'; }
+      catch (e) { btnBiblioteca.href = 'index.html'; }
+
+      registrarManifest();
+
+      if (!comprobarWebGL()) {
+        mostrarPantallaError(
+          'Este navegador no soporta WebGL',
+          'La escena 3D necesita WebGL. Prueba con una versión reciente de Chrome, Firefox, Edge o Safari, y comprueba que la aceleración por hardware esté activada.',
+          `UA: ${navigator.userAgent}`
+        );
+        return;
+      }
+
+      try {
+        initEscena();
+      } catch (e) {
+        console.error('No se pudo iniciar la escena 3D:', e);
+        mostrarPantallaError(
+          'No se pudo iniciar la escena 3D',
+          'Tu navegador sí soporta WebGL, pero ha ocurrido un error al construir la escena. El detalle técnico aparece abajo.',
+          String((e && (e.stack || e.message)) || e)
+        );
+        return;
+      }
+
+      setupVisualViewport();
+      setupInput();
+      setupCameraInput();
+      await Storage.init();
+
+      // Restaurar el manuscrito en curso (texto, imágenes, hojas y enrollado)
+      const guardado = await Storage.cargar();
+      if (guardado) {
+        hidratarEstado(guardado);
+        textarea.value = paginaActual().texto;
+        fuenteSelect.value = estado.fuente;
+
+        if (estado.enrollado) {
+          // Se restaura enrollado; el botón ofrece desenrollarlo con animación
+          rollPaper(1);
+          papelGrupo.rotation.y = 0.095;
+          mostrarAviso('Se ha restaurado tu reseña enrollada. Pulsa "Desenrollar" para verla.');
+        }
+      }
+
+      actualizarEtiquetaHoja();
+      actualizarBotonTerminar();
+      actualizarBotonQuitarImagen();
+      actualizarSliderZoom();
+
+      // Fuentes manuscritas listas antes del primer repintado
+      try {
+        if (document.fonts && document.fonts.load) {
+          const familias = ['Caveat', 'Dancing Script', 'Homemade Apple', 'Gloria Hallelujah', 'Indie Flower'];
+          await Promise.all(familias.map((f) => document.fonts.load(`400 62px "${f}"`).catch(() => {})));
+          await document.fonts.load('600 32px "Cormorant Garamond"').catch(() => {});
+        }
+      } catch (e) { /* el fallback del sistema ya está declarado */ }
+      dibujarPapel();
+
+      redimensionar();
+      reanudar();
+
+      requestAnimationFrame(() => pantallaCarga.classList.add('oculto'));
+    }
+
+    /* ------------------------------------------------------------
+       15. VIDA ÚTIL DE LA PESTAÑA Y CONTEXTO WEBGL
+       ------------------------------------------------------------ */
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pausar();
+      else reanudar();
+    });
+
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      pausar();
+      mostrarAviso('Se perdió el contexto WebGL. Intentando restaurar…', 6000);
+    });
+
+    canvas.addEventListener('webglcontextrestored', () => {
+      if (texturaPapel) texturaPapel.needsUpdate = true;
+      if (renderizador) {
+        renderizador.shadowMap.needsUpdate = true;
+        redimensionar();
+      }
+      reanudar();
+      mostrarAviso('Escena restaurada.');
+    });
+
+    window.addEventListener('pagehide', () => {
+      clearTimeout(guardadoTemporizador);
+      guardarEstado();
+    });
+
+    // API mínima para la integración con la biblioteca y pruebas automatizadas
+    window.Escritorio = {
+      zoom: () => camaraEstado.zoom,
+      zoomObjetivo: () => camaraEstado.zoomObjetivo,
+      acercar: () => ajustarZoom(0.87),
+      alejar: () => ajustarZoom(1.15),
+      restablecer: () => { camaraEstado.zoomObjetivo = 1; actualizarSliderZoom(); }
+    };
+
+    // Arranque
+    iniciar();
+  </script>
+</body>
+</html>
