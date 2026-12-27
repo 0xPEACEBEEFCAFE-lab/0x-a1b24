@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Biblioteca Lumin combinada: lógica completa del index diseño viejo + estantería/visuales del index diseño nuevo. -->
 <html lang="es">
 
 <head>
@@ -5205,6 +5206,15 @@
 .lumin-biblio .ls-feature-cover{box-shadow:5px 6px 0 rgba(0,0,0,.45),0 12px 22px rgba(0,0,0,.5); border-color:rgba(244,237,218,.2);}
 
 /* Navegación y filtros */
+/* La barra de filtros y de modos SIEMPRE visible (antes estaba display:none
+   salvo durante la búsqueda y por eso no se veía al entrar a la estantería). */
+.lumin-biblio .ls-toolbar{display:flex;}
+@media (max-width:600px){
+  .lumin-biblio .ls-quick-filters{flex:1 1 100%; flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none;}
+  .lumin-biblio .ls-quick-filters::-webkit-scrollbar{display:none;}
+  .lumin-biblio .ls-quick-filters .ls-filter{flex:0 0 auto;}
+  .lumin-biblio .ls-tools-right{flex:1 1 auto; justify-content:flex-end;}
+}
 .lumin-biblio .ls-main-nav{background:rgba(14,12,9,.92); border-color:rgba(244,237,218,.2); box-shadow:0 2px 14px rgba(0,0,0,.45);}
 .lumin-biblio .ls-nav-button{background:transparent; color:#e9dfc6; border-color:rgba(244,237,218,.14);}
 .lumin-biblio .ls-nav-button.active{background:#e8d9ae; color:#141008;}
@@ -5274,18 +5284,35 @@
   content:""; position:absolute; inset:0;
   background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,.08) 30%,rgba(0,0,0,.12) 70%,rgba(0,0,0,.5));
 }
-.ls-plank-book .ls-spine-title{
-  position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%);
-  writing-mode:vertical-rl; text-orientation:mixed;
-  font-family:Georgia,'Times New Roman',serif; font-weight:700; letter-spacing:.05em;
-  font-size:clamp(7px,2.4vmin,13px); line-height:1.05;
-  color:#f8f1dc; text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.75);
-  max-height:68%; overflow:hidden; white-space:nowrap;
+/* Lomos: el texto va en UN contenedor girado 90° con transform. Es más fiable
+   que writing-mode (iOS Safari y varios WebViews Android lo pintan en horizontal
+   cuando está dentro de un <button>), y el largo queda limitado a la altura del
+   lomo con puntos suspensivos en cualquier pantalla. */
+.lumin-biblio .ls-plank-book .ls-spine-text{
+  position:absolute; z-index:2; left:50%; top:50%;
+  width:calc(var(--spine-h,120px)*.84);
+  height:calc(var(--spine-w,54px)*.78);
+  transform:translate(-50%,-50%) rotate(90deg);
+  transform-origin:center center;
+  display:flex; flex-direction:row; align-items:center; justify-content:space-between;
+  gap:7%; pointer-events:none;
 }
-.ls-plank-book .ls-spine-author{
-  position:absolute; z-index:2; left:50%; bottom:6%; transform:translateX(-50%);
-  writing-mode:vertical-rl; font-size:clamp(5px,1.2vmin,7px); color:#cfc3a8; opacity:.8;
-  white-space:nowrap; max-height:20%; overflow:hidden;
+.lumin-biblio .ls-plank-book .ls-spine-title{
+  position:static; inset:auto; transform:none;
+  writing-mode:horizontal-tb; text-orientation:mixed;
+  max-width:80%; max-height:none; min-width:0;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-family:Georgia,'Times New Roman',serif; font-weight:700; letter-spacing:.05em;
+  font-size:clamp(8px,calc(var(--spine-w,54px)*.2),15px); line-height:1.15;
+  color:#f8f1dc; text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.75);
+}
+.lumin-biblio .ls-plank-book .ls-spine-author{
+  position:static; inset:auto; transform:none;
+  writing-mode:horizontal-tb; text-orientation:mixed;
+  max-width:15%; max-height:none; min-width:0;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-size:clamp(5px,calc(var(--spine-w,54px)*.11),9px); line-height:1.2;
+  color:#cfc3a8; opacity:.85;
 }
 .ls-shelf-hint{
   position:absolute; z-index:6; left:50%; bottom:12px; transform:translateX(-50%);
@@ -12434,11 +12461,11 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
                     var left=m.ox+(row.x0+14+slot*98)*m.scale;
                     var bottom=m.h-(m.oy+row.y*m.scale);
                     return h('button',{key:book.id,className:'ls-plank-book'+(selected?' selected':''),
-                        style:{left:left+'px',bottom:bottom+'px',width:width+'px',height:height+'px'},
+                        style:{left:left+'px',bottom:bottom+'px',width:width+'px',height:height+'px','--spine-h':height+'px','--spine-w':width+'px'},
                         onPointerDown:(e)=>this.bookPointerDown(e,book),onPointerMove:(e)=>this.bookPointerMove(e),onPointerUp:(e)=>this.bookPointerUp(e,book),onPointerCancel:()=>this.bookPointerCancel(),
                         onContextMenu:(e)=>{e.preventDefault();this.selectBook(book);},onClick:(e)=>e.preventDefault(),
                         title:parts.title,'aria-label':'Leer '+parts.title},
-                        h('span',{className:'ls-spine-art'},h('span',{className:'ls-spine-title'},parts.title),h('span',{className:'ls-spine-author'},parts.author)));
+                        h('span',{className:'ls-spine-art'},h('span',{className:'ls-spine-text'},h('span',{className:'ls-spine-title'},parts.title),h('span',{className:'ls-spine-author'},parts.author))));
                 }
                 renderStickers(){var self=this,c=this.state.candle;var candleEl=(c&&c.enabled)?h('img',{key:CANDLE_ID,id:'ls-candle-item',src:c.custom||CANDLE_IMG,alt:'Vela aesthetic',draggable:false,className:'ls-sticker ls-candle'+(self.state.placementMode?' editable':'')+(self.state.dragId===CANDLE_ID?' dragging':''),style:{left:c.x+'%',top:c.y+'%',width:'min('+(c.width||CANDLE_DEFAULT.width)+'px, 24vw)'},onPointerDown:(e)=>self.stickerDown(e,c),onTouchStart:(e)=>self.stickerDown(e,c),onMouseDown:(e)=>self.stickerDown(e,c),onDragStart:(e)=>e.preventDefault(),onContextMenu:(e)=>e.preventDefault()}):null;return h('div',{className:'ls-sticker-layer'},candleEl,this.state.stickers.map(function(s){return h('img',{key:s.id,src:s.data,alt:'Sticker de estantería',draggable:false,className:'ls-sticker'+(self.state.placementMode?' editable':'')+(self.state.dragId===s.id?' dragging':''),style:{left:s.x+'%',top:s.y+'%',width:'min('+((s.width||self.state.stickerWidth))+'px, 26vw)'},onPointerDown:(e)=>self.stickerDown(e,s),onTouchStart:(e)=>self.stickerDown(e,s),onMouseDown:(e)=>self.stickerDown(e,s),onDragStart:(e)=>e.preventDefault(),onContextMenu:(e)=>e.preventDefault()});}));}
                 renderSpines(books){
@@ -12612,7 +12639,7 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
                     window.navigateCarousel=navigateCarousel=function(dir){if(window.LuminShelfApp)window.LuminShelfApp.pageMove(dir);};
                     // Refresh progress after returning from the reader without changing its logic.
                     var originalGoBackToLibrary=goBackToLibrary;
-                    window.goBackToLibrary=goBackToLibrary=function(){originalGoBackToLibrary();setTimeout(function(){if(window.LuminShelfApp)window.LuminShelfApp.refresh(allBooks);},80);};
+                    window.goBackToLibrary=goBackToLibrary=function(){originalGoBackToLibrary();setTimeout(function(){if(window.LuminShelfApp){window.LuminShelfApp.refresh(allBooks);window.LuminShelfApp.setState({selectedId:null});}},80);};
                 }
             }
         })();
