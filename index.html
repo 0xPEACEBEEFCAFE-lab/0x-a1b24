@@ -5284,35 +5284,39 @@
   content:""; position:absolute; inset:0;
   background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,.08) 30%,rgba(0,0,0,.12) 70%,rgba(0,0,0,.5));
 }
-/* Lomos: el texto va en UN contenedor girado 90° con transform. Es más fiable
-   que writing-mode (iOS Safari y varios WebViews Android lo pintan en horizontal
-   cuando está dentro de un <button>), y el largo queda limitado a la altura del
-   lomo con puntos suspensivos en cualquier pantalla. */
+/* Lomos: texto HORIZONTAL, como el usuario pidió. El título se envuelve en
+   varias líneas centradas (máx. 4) y se trunca con puntos suspensivos; el
+   tamaño de fuente depende del ancho real del lomo (--spine-w, en px de
+   pantalla), así que escala solo en móvil, tablet y PC sin quedar ni
+   minúsculo ni desbordado. Sin writing-mode ni rotaciones: se ve igual en
+   iOS Safari, WebViews Android, Firefox y escritorio. */
 .lumin-biblio .ls-plank-book .ls-spine-text{
-  position:absolute; z-index:2; left:50%; top:50%;
-  width:calc(var(--spine-h,120px)*.84);
-  height:calc(var(--spine-w,54px)*.78);
-  transform:translate(-50%,-50%) rotate(90deg);
-  transform-origin:center center;
-  display:flex; flex-direction:row; align-items:center; justify-content:space-between;
-  gap:7%; pointer-events:none;
+  position:absolute; z-index:2; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:6%; padding:12% 9%; pointer-events:none;
 }
 .lumin-biblio .ls-plank-book .ls-spine-title{
-  position:static; inset:auto; transform:none;
+  position:static; inset:auto; transform:none; margin:0;
   writing-mode:horizontal-tb; text-orientation:mixed;
-  max-width:80%; max-height:none; min-width:0;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-  font-family:Georgia,'Times New Roman',serif; font-weight:700; letter-spacing:.05em;
-  font-size:clamp(8px,calc(var(--spine-w,54px)*.2),15px); line-height:1.15;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4;
+  overflow:hidden; text-overflow:ellipsis;
+  width:100%; max-width:none; max-height:none; min-width:0;
+  text-align:center; word-break:break-word; overflow-wrap:break-word; hyphens:auto;
+  font-family:Georgia,'Times New Roman',serif; font-weight:700; letter-spacing:.02em;
+  font-size:clamp(7px,calc(var(--spine-w,54px)*.18),15px); line-height:1.16;
   color:#f8f1dc; text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.75);
 }
 .lumin-biblio .ls-plank-book .ls-spine-author{
-  position:static; inset:auto; transform:none;
+  position:static; inset:auto; transform:none; margin:0;
   writing-mode:horizontal-tb; text-orientation:mixed;
-  max-width:15%; max-height:none; min-width:0;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-  font-size:clamp(5px,calc(var(--spine-w,54px)*.11),9px); line-height:1.2;
+  max-width:100%; max-height:none; min-width:0;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center;
+  font-size:clamp(6px,calc(var(--spine-w,54px)*.1),9px); line-height:1.2;
   color:#cfc3a8; opacity:.85;
+}
+@media (max-width:600px){
+  /* En un lomo de ~45px el autor no llega a un tamaño legible: solo el título. */
+  .lumin-biblio .ls-plank-book .ls-spine-author{display:none;}
 }
 .ls-shelf-hint{
   position:absolute; z-index:6; left:50%; bottom:12px; transform:translateX(-50%);
