@@ -5222,7 +5222,19 @@
 .lumin-biblio .ls-top-action:hover,.lumin-biblio .ls-page-button:hover{color:#e8d9ae;}
 
 /* Escenario de la estantería */
-.lumin-biblio .ls-shelf-content{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; position:relative; width:100%;}
+.lumin-biblio .ls-shelf-content{
+  flex:1 1 auto; min-height:0; display:flex; flex-direction:column; position:relative; width:100%;
+  /* El contenido propio se desplaza: en Portadas/Lista (y con la ficha abierta)
+     puede ser más alto que la pantalla; sin esto, .lumin-biblio (overflow:hidden)
+     recortaba la parte de abajo y en móvil era imposible bajar a la paginación
+     para cambiar el modo de vista. Válido en Android, iOS, tablet y PC. */
+  overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-color:rgba(232,217,174,.4) transparent;
+}
+.lumin-biblio .ls-shelf-content::-webkit-scrollbar{width:8px;}
+.lumin-biblio .ls-shelf-content::-webkit-scrollbar-thumb{background:rgba(232,217,174,.35); border-radius:4px;}
+.lumin-biblio .ls-shelf-content::-webkit-scrollbar-track{background:transparent;}
 .lumin-biblio .ls-shelf-stage{
   position:relative; flex:1 1 auto; min-height:0; width:100%; overflow:hidden;
   border-radius:14px; box-shadow:inset 0 0 90px rgba(0,0,0,.8), 0 10px 30px rgba(0,0,0,.35);
@@ -12105,17 +12117,40 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
                     requestAnimationFrame(()=>this.updateSceneMetrics());
                     setTimeout(()=>this.updateSceneMetrics(),250);
                     setTimeout(()=>this.updateSceneMetrics(),800);
-                    if(window.ResizeObserver&&this.stageRef.current){
-                        this.sceneObserver=new ResizeObserver(()=>this.updateSceneMetrics());
-                        this.sceneObserver.observe(this.stageRef.current);
-                    }
+                    /* Red de seguridad: mientras el modo sea estantería se mide la escena
+                       de forma periódica. Cubre el caso con backend, donde los libros y el
+                       propio escenario aparecen DESPUÉS del montaje y la sección biblioteca
+                       puede seguir oculta al inicio (Android, iOS, tablet y PC). */
+                    this.sceneTimer=setInterval(()=>{if(this.state.mode==='spines')this.updateSceneMetrics();},400);
                     window.addEventListener('resize',this.updateSceneMetrics);
                     this.hintTimer=setTimeout(()=>this.setState({showHint:false}),7000);
                 }
-                componentWillUnmount(){clearInterval(this.clockTimer);clearTimeout(this.hintTimer);clearTimeout(this._lpTimer);if(this.sceneObserver)this.sceneObserver.disconnect();window.removeEventListener('resize',this.updateSceneMetrics);this.endStickerDragListeners();if(this._stickerRaf){cancelAnimationFrame(this._stickerRaf);this._stickerRaf=null;}if(window.LuminShelfApp===this)delete window.LuminShelfApp;}
+                componentWillUnmount(){clearInterval(this.clockTimer);clearInterval(this.sceneTimer);clearTimeout(this.hintTimer);clearTimeout(this._lpTimer);if(this.sceneObserver)this.sceneObserver.disconnect();window.removeEventListener('resize',this.updateSceneMetrics);this.endStickerDragListeners();if(this._stickerRaf){cancelAnimationFrame(this._stickerRaf);this._stickerRaf=null;}if(window.LuminShelfApp===this)delete window.LuminShelfApp;}
                 componentDidUpdate(prevProps,prevState){
                     if(prevState.selectedId!==this.state.selectedId||prevState.books!==this.state.books){var b=this.getSelectedBook();if(b)this.loadPdfCover(b);}
                     if(!prevState.settingsOpen&&this.state.settingsOpen)this.loadOfflineCache();
+                    /* Al llegar libros, cambiar de modo o de página se re-mide la escena y
+                       se vuelve al inicio del scroll (el escenario se destruye al cambiar
+                       de modo, así que siempre hay que volver a medirlo). */
+                    if(this.state.mode==='spines')this.updateSceneMetrics();
+                    if(prevState.mode!==this.state.mode||prevState.page!==this.state.page){
+                        var sc=document.querySelector('.ls-shelf-content');
+                        if(sc)sc.scrollTop=0;
+                    }
+                }
+                /* Engancha el observador de tamaño al escenario ACTUAL. El escenario se
+                   monta y desmonta al alternar estantería/portadas/lista, y con backend
+                   aparece tarde: el observador creado solo en componentDidMount se
+                   quedaba sordo y los libros nunca se colocaban sobre los tablones. */
+                attachStageObserver(){
+                    var el=this.stageRef&&this.stageRef.current;if(!el)return;
+                    if(this.sceneObserver&&this._observedStage===el)return;
+                    if(this.sceneObserver)this.sceneObserver.disconnect();
+                    if(window.ResizeObserver){
+                        this.sceneObserver=new ResizeObserver(()=>this.updateSceneMetrics());
+                        this.sceneObserver.observe(el);this._observedStage=el;
+                    }
+                    this.updateSceneMetrics();
                 }
                 /* Mide la escena para colocar los libros exactamente sobre los tablones
                    de la ilustración en cualquier pantalla (Android, iOS, PC, tablet). */
@@ -12423,7 +12458,7 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
                         var n=Math.min(r.cap,books.length-idx);
                         for(var i=0;i<n;i++){placed.push({book:books[idx],row:r,slot:i});idx++;}
                     });
-                    return h('div',{className:'ls-shelf-stage',ref:this.stageRef},
+                    return h('div',{className:'ls-shelf-stage',ref:function(el){self.stageRef.current=el;if(el)self.attachStageObserver();}},
                         h('div',{className:'ls-scene'}),
                         m?placed.map(function(p){return self.renderSpineBook(p.book,p.slot,p.row,m);}):null,
                         this.state.showHint?h('div',{className:'ls-shelf-hint'},h('i',{className:'fas fa-hand-pointer'}),'Toca un libro para leer · mantén pulsado para ver su ficha'):null
