@@ -49,7 +49,7 @@
 
     <!-- URL de Google Apps Script (Inyectada automáticamente durante el deploy) -->
     <script>
-        const GAS_BACKEND_URL = window.INJECTED_GAS_URL || "___LUMIN_GAS_DIRECT_URL___";
+        const GAS_BACKEND_URL = (function(){ try { var c = window.INJECTED_GAS_URL; if (c && c.indexOf("___") === -1 && c.indexOf("PLACEHOLDER") === -1 && /^https?:/i.test(c)) return c; var f = localStorage.getItem("lumin_gas_url"); if (f && f.indexOf("___") === -1 && f.indexOf("PLACEHOLDER") === -1 && /^https?:/i.test(f)) return f; } catch (e) {} return "___LUMIN_GAS_DIRECT_URL___"; })();
         try { if (GAS_BACKEND_URL && !GAS_BACKEND_URL.includes("___") && !GAS_BACKEND_URL.includes("PLACEHOLDER")) localStorage.setItem('lumin_gas_url', GAS_BACKEND_URL); } catch (e) {}
         
         if (GAS_BACKEND_URL.includes("PLACEHOLDER") || GAS_BACKEND_URL.includes("___")) {
@@ -4833,7 +4833,7 @@
         }
 
 /* =====================================================================
-   LUMIN BOOKSHELF — React UI, based on the user's KOReader reference.
+   LUMIN BOOKSHELF — React UI.
    All styles are scoped to .lumin-biblio / .ls-* and do not replace the
    existing PDF.js reader styles or its responsive controls.
    ===================================================================== */
@@ -5587,7 +5587,7 @@
 }
 
 /* =====================================================================
-   LUMIN READER TOOLS — funciones inspiradas en KOReader, en español.
+   LUMIN READER TOOLS — en español.
    ===================================================================== */
 .lumin-tools-btn{position:relative;}
 .lumin-tools-btn .lumin-dot{
@@ -5624,7 +5624,7 @@
   .viewer-statusbar .vsb-hide-mobile{display:none;}
 }
 
-/* Panel de herramientas (estilo KOReader) */
+/* Panel de herramientas */
 .lumin-tools-overlay{
   position:fixed; inset:0; z-index:900; background:rgba(0,0,0,.55);
   opacity:0; pointer-events:none; transition:opacity .25s ease;
@@ -6360,7 +6360,7 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
                 </div>
 
                 <div class="viewer-header-right">
-                    <button onclick="LuminViewer.openTools()" class="pixel-button secondary icon-only lumin-tools-btn" id="lumin-tools-btn" title="Herramientas de lectura (inspiradas en KOReader)" aria-label="Herramientas de lectura"><i class="fas fa-toolbox"></i><span class="lumin-dot"></span></button>
+                    <button onclick="LuminViewer.openTools()" class="pixel-button secondary icon-only lumin-tools-btn" id="lumin-tools-btn" title="Herramientas de lectura" aria-label="Herramientas de lectura"><i class="fas fa-toolbox"></i><span class="lumin-dot"></span></button>
                     <!-- Grupo: Audio/TTS y Accesibilidad -->
                     <div class="control-group">
                         <button onclick="toggleAudioPanel()" class="pixel-button secondary icon-only"
@@ -6456,7 +6456,7 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
                     </button>
                 </div>
                 <div class="viewer-header-mobile-bottom">
-                    <button onclick="LuminViewer.openTools()" class="pixel-button secondary icon-only lumin-tools-btn" id="lumin-tools-btn-mobile" title="Herramientas de lectura (inspiradas en KOReader)" aria-label="Herramientas de lectura"><i class="fas fa-toolbox"></i><span class="lumin-dot"></span></button>
+                    <button onclick="LuminViewer.openTools()" class="pixel-button secondary icon-only lumin-tools-btn" id="lumin-tools-btn-mobile" title="Herramientas de lectura" aria-label="Herramientas de lectura"><i class="fas fa-toolbox"></i><span class="lumin-dot"></span></button>
                     <!-- Audio/TTS -->
                     <div class="control-group">
                         <button onclick="toggleAudioPanel()" class="pixel-button secondary icon-only"
@@ -6727,13 +6727,13 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
                 <i class="fas fa-chevron-right"></i>
             </button>
         </div>
-<!-- ===== HERRAMIENTAS DE LECTURA (inspiradas en KOReader) ===== -->
+<!-- ===== HERRAMIENTAS DE LECTURA ===== -->
 <div class="lumin-tools-overlay" id="lumin-tools-overlay" onclick="LuminViewer.closeTools()"></div>
 <aside class="lumin-tools-panel" id="lumin-tools-panel" role="dialog" aria-label="Herramientas de lectura" aria-modal="true">
   <div class="lumin-tools-head">
     <div>
       <h3>Herramientas de lectura</h3>
-      <span>Inspiradas en KOReader · Lumin</span>
+      <span>Lumin</span>
     </div>
     <button class="lumin-tools-close" onclick="LuminViewer.closeTools()" aria-label="Cerrar herramientas">&times;</button>
   </div>
@@ -6760,13 +6760,25 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
         </div>
       </div>
       <div class="lumin-tools-section">
+        <h4><i class="fas fa-arrows-alt-h"></i> Navegación y zoom</h4>
+        <div class="lumin-tools-grid">
+          <button class="lumin-tool-btn" onclick="LuminViewer.zoomFitWidth()"><i class="fas fa-arrows-alt-h"></i> Ajustar al ancho</button>
+          <button class="lumin-tool-btn" onclick="LuminViewer.zoomFitPage()"><i class="fas fa-compress-arrows-alt"></i> Ajustar a página</button>
+          <button class="lumin-tool-btn lumin-at-btn" data-secs="15" onclick="LuminViewer.setAutoTurn(15)"><i class="fas fa-forward"></i> Auto-avance 15 s</button>
+          <button class="lumin-tool-btn lumin-at-btn" data-secs="30" onclick="LuminViewer.setAutoTurn(30)"><i class="fas fa-forward"></i> Auto-avance 30 s</button>
+          <button class="lumin-tool-btn lumin-at-btn" data-secs="60" onclick="LuminViewer.setAutoTurn(60)"><i class="fas fa-forward"></i> Auto-avance 60 s</button>
+          <button class="lumin-tool-btn" onclick="LuminViewer.setAutoTurn(0)"><i class="fas fa-stop-circle"></i> Detener auto-avance</button>
+        </div>
+        <p class="lumin-tools-note">Toca el tercio izquierdo de la página para retroceder y el derecho para avanzar; el centro alterna el modo inmersivo. Doble toque cambia el zoom. La esquina superior derecha marca o desmarca la página.</p>
+      </div>
+      <div class="lumin-tools-section">
         <h4><i class="fas fa-sun"></i> Brillo</h4>
         <div class="lumin-tools-row">
           <label for="lt-brightness">Oscurecer pantalla</label>
           <input type="range" id="lt-brightness" min="0" max="85" step="1" value="0" oninput="LuminViewer.setBrightness(this.value)">
           <span class="val" id="lt-brightness-val">0%</span>
         </div>
-        <p class="lumin-tools-note">Baja el brillo sin tocar el contraste del documento, como el filtro de luz de KOReader.</p>
+        <p class="lumin-tools-note">Baja el brillo sin tocar el contraste del documento.</p>
       </div>
       <div class="lumin-tools-section">
         <h4><i class="fas fa-keyboard"></i> Atajos</h4>
@@ -12838,7 +12850,7 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
         }
     </script><script>
 /* =====================================================================
-   LUMIN READER TOOLS — módulo inspirado en KOReader (español).
+   LUMIN READER TOOLS — módulo del visor (español).
    Se apoya en el visor PDF.js existente y no sustituye sus controles.
    ===================================================================== */
 (function () {
@@ -12896,7 +12908,7 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
         return h + ' h' + (r ? ' ' + r + ' min' : '');
     }
 
-    /* ---------- Perfil de lectura (ajustes por libro, como KOReader) ---------- */
+    /* ---------- Perfil de lectura (ajustes por libro) ---------- */
     function loadProfile() {
         S.profile = readJSON(lsKey('profile'), null);
         return S.profile;
@@ -13686,6 +13698,265 @@ window.LUMIN_ASSETS={"front": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAA
             b.addEventListener('levelchange', upd); upd();
         }).catch(function () { });
     }
+
+    /* ---------- Port del visor avanzado (interacción de lector, en español) ---------- */
+    (function () {
+        var LZ = { timer: null, secs: 0, lastTapT: 0, lastTapX: 0, lastTapY: 0, tocPages: null };
+
+        var css = document.createElement('style');
+        css.textContent = [
+            '#viewer-container{touch-action:pan-x pan-y;}',
+            '.lumin-dogear{position:absolute;top:0;right:0;width:46px;height:46px;z-index:70;cursor:pointer;-webkit-tap-highlight-color:transparent;}',
+            '.lumin-dogear::before{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 30px 30px 0;border-color:transparent rgba(232,217,174,.38) transparent transparent;transition:border-color .2s ease;}',
+            '.lumin-dogear:hover::before{border-color:transparent rgba(232,217,174,.62) transparent transparent;}',
+            '.lumin-dogear.on::before{border-color:transparent #e8d9ae transparent transparent;}',
+            '.lumin-dogear i{position:absolute;top:5px;right:7px;font-size:12px;color:rgba(24,17,8,.85);}',
+            '.viewer-statusbar .vsb-bar{position:relative;}',
+            '.viewer-statusbar .vsb-bar .lumin-tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:rgba(244,237,218,.65);border-radius:1px;}'
+        ].join('\n');
+        document.head.appendChild(css);
+
+        function containerEl() { return document.getElementById('viewer-container'); }
+        function viewerSection() { return document.getElementById('viewer-section'); }
+
+        function isUiTarget(t) {
+            return !!(t && t.closest && t.closest('button,input,select,a,textarea,[contenteditable],' +
+                '.lumin-sel-toolbar,.bookmark-panel,.search-panel,.audio-panel,#viewer-header,' +
+                '.viewer-statusbar,.lumin-tools-panel,.lumin-prompt-overlay,.side-nav,.vertical-nav,' +
+                '.scroll-navigator,.lumin-dogear'));
+        }
+        function hasSelection() {
+            var s = window.getSelection && window.getSelection();
+            return !!(s && String(s).length > 0);
+        }
+
+        /* --- Esquina para marcar página (dogear) --- */
+        function ensureDogear() {
+            var c = containerEl();
+            if (!c || document.getElementById('lumin-dogear')) return;
+            var d = document.createElement('div');
+            d.id = 'lumin-dogear';
+            d.className = 'lumin-dogear';
+            d.title = 'Marcar o desmarcar esta página';
+            d.innerHTML = '<i class="fas fa-bookmark"></i>';
+            d.addEventListener('click', function (ev) { ev.stopPropagation(); toggleDogear(); });
+            c.appendChild(d);
+        }
+        function updateDogear() {
+            var on = false;
+            try {
+                if (typeof pageNum === 'number') on = (bookmarks || []).some(function (b) { return b.page === pageNum; });
+            } catch (e) {}
+            var d = document.getElementById('lumin-dogear');
+            if (d) d.classList.toggle('on', on);
+        }
+        function toggleDogear() {
+            if (!S.doc || typeof pageNum !== 'number') return;
+            var existing = null;
+            try { existing = (bookmarks || []).find(function (b) { return b.page === pageNum; }); } catch (e) {}
+            if (existing) {
+                if (typeof deleteBookmark === 'function') deleteBookmark(existing.id);
+                toast('Marcador quitado de la página ' + pageNum);
+            } else if (typeof saveCurrentBookmark === 'function') {
+                saveCurrentBookmark();
+            }
+            setTimeout(updateDogear, 700);
+        }
+
+        /* --- Modo inmersivo (centro de la página) --- */
+        function toggleImmersive() {
+            var vs = viewerSection();
+            if (!vs) return;
+            var on = vs.classList.toggle('lumin-immersive');
+            toast(on ? 'Modo inmersivo — toca el centro para mostrar la cabecera' : 'Modo inmersivo desactivado');
+        }
+
+        /* --- Zonas de toque + doble toque --- */
+        function tapAction(ev) {
+            if (!S.doc) return;
+            var vs = viewerSection();
+            if (!vs || !vs.classList.contains('view-active')) return;
+            if (typeof currentScale === 'number' && currentScale > 1.55) return;
+            var c = containerEl();
+            if (!c) return;
+            var rect = c.getBoundingClientRect();
+            if (typeof isScrollMode !== 'undefined' && isScrollMode) {
+                var y = ev.clientY - rect.top;
+                if (typeof changePage === 'function') changePage(y < rect.height / 2 ? -1 : 1);
+                return;
+            }
+            var x = ev.clientX - rect.left;
+            var w = rect.width;
+            if (typeof changePage !== 'function') return;
+            if (x < w / 3) changePage(-1);
+            else if (x > (2 * w) / 3) changePage(1);
+            else toggleImmersive();
+        }
+        function dblTap(ev) {
+            var now = Date.now();
+            var isDbl = (now - LZ.lastTapT) < 350 &&
+                Math.abs(ev.clientX - LZ.lastTapX) < 44 && Math.abs(ev.clientY - LZ.lastTapY) < 44;
+            LZ.lastTapT = now; LZ.lastTapX = ev.clientX; LZ.lastTapY = ev.clientY;
+            if (!isDbl) return false;
+            LZ.lastTapT = 0;
+            if (!S.doc || typeof onZoomSliderInput !== 'function') return true;
+            if (typeof currentScale === 'number' && currentScale > 1.55) onZoomSliderInput(1.5);
+            else onZoomSliderInput(Math.min(3, (currentScale || 1.5) + 0.8));
+            return true;
+        }
+        document.addEventListener('click', function (ev) {
+            var t = ev.target;
+            if (!t || !t.closest) return;
+            if (isUiTarget(t)) return;
+            var c = containerEl();
+            if (!c || !c.contains(t)) return;
+            if (hasSelection()) return;
+            if (dblTap(ev)) return;
+            tapAction(ev);
+        }, false);
+
+        /* --- Espacio para pasar página --- */
+        document.addEventListener('keydown', function (e) {
+            var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+            if (e.code !== 'Space' || e.altKey || e.ctrlKey || e.metaKey) return;
+            var vs = viewerSection();
+            if (!vs || !vs.classList.contains('view-active') || !S.doc) return;
+            e.preventDefault();
+            if (typeof changePage === 'function') changePage(e.shiftKey ? -1 : 1);
+        });
+
+        /* --- Auto-avance (autoturn) --- */
+        function refreshAutoTurnUi() {
+            document.querySelectorAll('.lumin-at-btn').forEach(function (b) {
+                b.classList.toggle('on', Number(b.getAttribute('data-secs')) === LZ.secs && LZ.secs > 0);
+            });
+        }
+        function restoreAutoTurnUi() {
+            try { LZ.secs = Number(localStorage.getItem(lsKey('autoturn'))) || 0; } catch (e) { LZ.secs = 0; }
+            refreshAutoTurnUi();
+        }
+        V.setAutoTurn = function (secs) {
+            secs = Number(secs) || 0;
+            LZ.secs = secs;
+            try { localStorage.setItem(lsKey('autoturn'), String(secs)); } catch (e) {}
+            if (LZ.timer) { clearInterval(LZ.timer); LZ.timer = null; }
+            refreshAutoTurnUi();
+            if (secs > 0) {
+                LZ.timer = setInterval(function () {
+                    if (!S.doc || document.hidden) return;
+                    try { if (typeof ttsIsPlaying !== 'undefined' && ttsIsPlaying) return; } catch (e) {}
+                    if (typeof currentScale === 'number' && currentScale > 1.55) return;
+                    if (S.doc.numPages && S.currentPage >= S.doc.numPages) { V.setAutoTurn(0); return; }
+                    if (typeof changePage === 'function') changePage(1);
+                }, secs * 1000);
+                toast('Auto-avance cada ' + secs + ' s');
+            } else {
+                toast('Auto-avance detenido');
+            }
+        };
+
+        /* --- Presets de zoom --- */
+        V.zoomFitWidth = function () {
+            if (typeof onZoomSliderInput === 'function') onZoomSliderInput(1.5);
+            toast('Ajustado al ancho');
+        };
+        V.zoomFitPage = function () {
+            try {
+                var cv = document.querySelector('#viewer-container .page-canvas');
+                var area = document.querySelector('.viewer-content-area');
+                if (!cv || !area) return;
+                var bw = parseFloat(cv.dataset.baseWidth) || (cv.width / (window.devicePixelRatio || 1));
+                var bh = parseFloat(cv.dataset.baseHeight) || (cv.height / (window.devicePixelRatio || 1));
+                if (!bw || !bh) return;
+                var scale = Math.min(1.5 * ((area.clientWidth - 24) / bw), 1.5 * ((area.clientHeight - 24) / bh), 3);
+                scale = Math.max(0.5, scale);
+                if (typeof onZoomSliderInput === 'function') onZoomSliderInput(scale);
+                toast('Ajustado a página');
+            } catch (e) {}
+        };
+
+        /* --- Marcas de capítulo y salto en la barra de progreso --- */
+        function buildTicks() {
+            var bar = document.getElementById('vsb-bar');
+            if (!bar || !S.doc) return;
+            bar.querySelectorAll('.lumin-tick').forEach(function (t) { t.remove(); });
+            (LZ.tocPages || []).slice(0, 80).forEach(function (p) {
+                var frac = p / S.doc.numPages;
+                if (frac <= 0 || frac >= 1) return;
+                var t = document.createElement('i');
+                t.className = 'lumin-tick';
+                t.style.left = (frac * 100).toFixed(2) + '%';
+                bar.appendChild(t);
+            });
+        }
+        function computeTocPages() {
+            if (!S.doc || typeof S.doc.getOutline !== 'function') return;
+            LZ.tocPages = null;
+            S.doc.getOutline().then(function (outline) {
+                if (!outline || !outline.length) { LZ.tocPages = []; buildTicks(); return; }
+                var pages = [];
+                var chain = Promise.resolve();
+                outline.forEach(function (it) {
+                    chain = chain.then(function () {
+                        return Promise.resolve(it.dest).then(function (dest) {
+                            if (dest && typeof dest === 'string') {
+                                return S.doc.getDestinations().then(function (ds) { return ds[dest]; });
+                            }
+                            return dest;
+                        }).then(function (dest) {
+                            if (!dest || !dest[0]) return;
+                            var ref = dest[0];
+                            var p = (typeof ref === 'number') ? Promise.resolve(ref) : S.doc.getPageIndex(ref);
+                            return p.then(function (idx) {
+                                if (typeof idx === 'number' && idx >= 0) pages.push(idx + 1);
+                            });
+                        }).catch(function () {});
+                    });
+                });
+                chain.then(function () { LZ.tocPages = pages; buildTicks(); });
+            }).catch(function () {});
+        }
+        function wireBarSeek() {
+            var bar = document.getElementById('vsb-bar');
+            if (!bar || bar.dataset.seekWired) return;
+            bar.dataset.seekWired = '1';
+            bar.style.cursor = 'pointer';
+            bar.addEventListener('click', function (ev) {
+                if (!S.doc || typeof jumpToPage !== 'function') return;
+                var rect = bar.getBoundingClientRect();
+                var frac = (ev.clientX - rect.left) / Math.max(1, rect.width);
+                var target = Math.max(1, Math.min(S.doc.numPages, Math.round(frac * S.doc.numPages)));
+                jumpToPage(target);
+            });
+        }
+
+        /* --- Enganches de ciclo de vida --- */
+        var _afterRender = V.afterRender;
+        V.afterRender = function () {
+            var r = _afterRender.apply(this, arguments);
+            try { ensureDogear(); } catch (e) {}
+            try { updateDogear(); } catch (e) {}
+            return r;
+        };
+        var _onBookOpen = V.onBookOpen;
+        V.onBookOpen = function () {
+            var r = _onBookOpen.apply(this, arguments);
+            try { restoreAutoTurnUi(); } catch (e) {}
+            try { ensureDogear(); } catch (e) {}
+            try { wireBarSeek(); } catch (e) {}
+            try { computeTocPages(); } catch (e) {}
+            return r;
+        };
+        var _onReset = V.onReset;
+        V.onReset = function () {
+            var r = _onReset.apply(this, arguments);
+            try { LZ.tocPages = null; } catch (e) {}
+            var bar = document.getElementById('vsb-bar');
+            if (bar) bar.querySelectorAll('.lumin-tick').forEach(function (t) { t.remove(); });
+            return r;
+        };
+    })();
 
     window.LuminViewer = V;
 })();
